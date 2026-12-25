@@ -1,4 +1,5 @@
--- AstroPages seed: the four templates (mirrors TEMPLATES in src/types/index.ts).
+-- AstroPages seed: legacy templates. The 12 current templates are seeded
+-- by supabase/migrations/0002_theme_templates.sql (mirrors src/types/index.ts).
 -- Run after supabase/migrations/0001_init.sql. Safe to re-run.
 
 insert into public.templates (id, name, description, plan, active)

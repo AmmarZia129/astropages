@@ -25,8 +25,8 @@ function Showcase() {
           page in minutes. No coding required.
         </p>
       </div>
-      <div className="relative mt-10 rounded-2xl border border-white/15 bg-ink shadow-glow overflow-hidden">
-        <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-white/10">
+      <div className="relative mt-10 rounded-2xl border border-border bg-ink shadow-glow overflow-hidden">
+        <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-border">
           <span className="w-2.5 h-2.5 rounded-full bg-red-400/80" />
           <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
@@ -104,13 +104,13 @@ function LoginForm() {
             </p>
 
             {demo && (
-              <div className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100" role="note">
+              <div className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300" role="note">
                 <strong className="font-semibold">Demo mode:</strong> any email + 8+ char
                 password signs you in locally. Nothing leaves this browser.
               </div>
             )}
             {formError && (
-              <div className="mt-6 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-950/60 px-4 py-3 text-sm text-red-100" role="alert">
+              <div className="mt-6 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-50 dark:bg-red-50 dark:bg-red-950/60 px-4 py-3 text-sm text-red-800 dark:text-red-100" role="alert">
                 <TriangleAlert size={16} className="mt-0.5 shrink-0" /> {formError}
               </div>
             )}
@@ -126,7 +126,7 @@ function LoginForm() {
                   className={inputCls}
                   aria-invalid={!!errors.email}
                 />
-                {errors.email && <span className="block text-xs text-red-300 mt-1.5">{errors.email}</span>}
+                {errors.email && <span className="block text-xs text-red-600 dark:text-red-300 mt-1.5">{errors.email}</span>}
               </Field>
               <Field label="Password">
                 <span className="relative block">
@@ -148,7 +148,7 @@ function LoginForm() {
                     {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </span>
-                {errors.password && <span className="block text-xs text-red-300 mt-1.5">{errors.password}</span>}
+                {errors.password && <span className="block text-xs text-red-600 dark:text-red-300 mt-1.5">{errors.password}</span>}
               </Field>
               <div className="flex justify-end">
                 <Link href="/reset-password" className="text-sm text-accent hover:underline">

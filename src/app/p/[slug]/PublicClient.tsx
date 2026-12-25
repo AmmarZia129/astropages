@@ -5,6 +5,8 @@ import { useApp } from "@/lib/store";
 import type { Snapshot } from "@/lib/utilities/logic";
 import { Btn, Logo, Skeleton } from "@/components/ui/ui";
 import PortfolioView from "@/components/templates/PortfolioView";
+import ReportPortfolio from "@/components/ReportPortfolio";
+import {trackView} from "@/lib/admin/data";
 
 type State =
   | { status: "loading" }
@@ -14,6 +16,9 @@ type State =
 export default function PublicClient({ slug }: { slug: string }) {
   const { getPublic } = useApp();
   const [state, setState] = useState<State>({ status: "loading" });
+  // Aggregate page-view counting once published content loads
+  // (once per session/day, no visitor data stored).
+  useEffect(() => { if (state.status === "ready") trackView(slug); }, [state.status, slug]);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,6 +100,7 @@ export default function PublicClient({ slug }: { slug: string }) {
   return (
     <div className="min-h-screen font-sans">
       <PortfolioView d={data} branding={branding} />
+      <ReportPortfolio slug={slug} />
     </div>
   );
 }

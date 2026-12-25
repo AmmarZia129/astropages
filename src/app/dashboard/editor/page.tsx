@@ -32,14 +32,14 @@ function move<T>(arr: T[], i: number, dir: -1 | 1): T[] {
 }
 
 const Err = ({ msg }: { msg?: string }) =>
-  msg ? <span className="block text-xs text-red-400 mt-1">{msg}</span> : null;
+  msg ? <span className="block text-xs text-red-600 dark:text-red-300 mt-1">{msg}</span> : null;
 
 function IconBtn({ label, onClick, disabled, children, danger }: {
   label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode; danger?: boolean;
 }) {
   return (
     <button type="button" aria-label={label} title={label} onClick={onClick} disabled={disabled}
-      className={`grid place-items-center w-8 h-8 rounded-lg border border-white/10 disabled:opacity-30 ${danger ? "text-red-400 hover:bg-red-500/10" : "text-muted2 hover:bg-white/5 hover:text-mist"}`}>
+      className={`grid place-items-center w-8 h-8 rounded-lg border border-border disabled:opacity-30 ${danger ? "text-red-600 dark:text-red-300 hover:bg-red-500/10" : "text-muted2 hover:bg-muted hover:text-mist"}`}>
       {children}
     </button>
   );
@@ -122,7 +122,7 @@ export default function EditorPage() {
       <nav aria-label="Editor sections" className="flex md:flex-col gap-1.5 overflow-x-auto md:overflow-visible shrink-0 md:w-40">
         {SECTIONS.map(({ id, label, Icon }) => (
           <button key={id} type="button" onClick={() => setSection(id)}
-            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition ${section === id ? "bg-accent/15 text-accent border border-accent/40" : "text-muted2 border border-transparent hover:bg-white/5 hover:text-mist"}`}>
+            className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium whitespace-nowrap transition ${section === id ? "bg-accent/15 text-accent border border-accent/40" : "text-muted2 border border-transparent hover:bg-muted hover:text-mist"}`}>
             <Icon size={16} />{label}
           </button>
         ))}
@@ -160,7 +160,7 @@ export default function EditorPage() {
             {data.skills.length === 0 && <p className="text-sm text-muted2">No skills yet. Add your first skill above.</p>}
             <ul className="space-y-2">
               {data.skills.map((s, i) => (
-                <li key={s} className="flex items-center gap-2 rounded-xl border border-white/10 bg-ink/50 px-3.5 py-2">
+                <li key={s} className="flex items-center gap-2 rounded-xl border border-border bg-ink/50 px-3.5 py-2">
                   <span className="flex-1 text-sm text-mist">{s}</span>
                   <ReorderBtns index={i} total={data.skills.length} onMove={(dir) => patch({ skills: move(data.skills, i, dir) })} />
                   <IconBtn label={`Remove ${s}`} danger onClick={() => { patch({ skills: data.skills.filter((x) => x !== s) }); toast(`Removed “${s}”.`); }}><X size={15} /></IconBtn>
@@ -285,16 +285,16 @@ export default function EditorPage() {
     <div className="lg:sticky lg:top-4">
       <div className="flex items-center justify-between mb-3">
         <span className="text-sm font-semibold text-mist inline-flex items-center gap-2"><Eye size={16} className="text-accent" />Live preview</span>
-        <div className="inline-flex rounded-xl border border-white/10 overflow-hidden" role="group" aria-label="Preview width">
+        <div className="inline-flex rounded-xl border border-border overflow-hidden" role="group" aria-label="Preview width">
           {([["desktop", Monitor, "Desktop preview"], ["mobile", Smartphone, "Mobile preview"]] as const).map(([w, Icon, label]) => (
             <button key={w} type="button" aria-label={label} aria-pressed={width === w} onClick={() => setWidth(w)}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${width === w ? "bg-accent/20 text-accent" : "text-muted2 hover:bg-white/5"}`}>
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium ${width === w ? "bg-accent/20 text-accent" : "text-muted2 hover:bg-muted"}`}>
               <Icon size={14} />{w === "desktop" ? "Desktop" : "Mobile"}
             </button>
           ))}
         </div>
       </div>
-      <div className="rounded-2xl border border-white/10 bg-surface/60 p-2 sm:p-3">
+      <div className="rounded-2xl border border-border bg-surface/60 p-2 sm:p-3">
         <div className={`mx-auto overflow-y-auto rounded-xl transition-all ${width === "mobile" ? "max-w-[390px]" : "max-w-full"} max-h-[75vh] lg:max-h-[calc(100vh-220px)]`}>
           <PortfolioView d={data} />
         </div>
@@ -316,7 +316,7 @@ export default function EditorPage() {
       </div>
 
       {/* Mobile Edit/Preview tabs */}
-      <div className="lg:hidden grid grid-cols-2 gap-1 rounded-xl border border-white/10 p-1 mb-4" role="tablist" aria-label="Editor view">
+      <div className="lg:hidden grid grid-cols-2 gap-1 rounded-xl border border-border p-1 mb-4" role="tablist" aria-label="Editor view">
         {([["edit", Pencil, "Edit"], ["preview", Eye, "Preview"]] as const).map(([tab, Icon, label]) => (
           <button key={tab} type="button" role="tab" aria-selected={mobileTab === tab} onClick={() => setMobileTab(tab)}
             className={`inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm font-medium ${mobileTab === tab ? "bg-accent/20 text-accent" : "text-muted2"}`}>

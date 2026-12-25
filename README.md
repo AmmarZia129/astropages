@@ -91,9 +91,26 @@ Environment variables:
      limit, PNG/JPEG/WebP/GIF only) with policies that let a user write only
      under a folder named after their own user id
      (`avatars/<user-id>/photo.jpg`). No manual bucket setup is needed.
-3. **Run the seed.** SQL Editor → paste [`supabase/seed.sql`](supabase/seed.sql)
-   → *Run*. This inserts the four templates. (Both SQL files are safe to
-   re-run.)
+3. **Run the seed, then the remaining migrations IN ORDER.** SQL Editor →
+   paste [`supabase/seed.sql`](supabase/seed.sql) → *Run* (legacy templates).
+   Then run each of these in turn — every one is non-destructive and safe
+   to re-run:
+   - [`0002_theme_templates.sql`](supabase/migrations/0002_theme_templates.sql)
+     — `profiles.theme_preference` (Light/Dark/System), the 12-template
+     registry rows (5 free / 7 premium; legacy `cyber`/`minimal`/`bento`/
+     `executive` rows kept so published portfolios keep rendering), and the
+     widened `portfolios.template` constraint.
+   - [`0003_admin.sql`](supabase/migrations/0003_admin.sql) — Super Admin
+     backend: `platform_settings`, `admin_audit_logs`,
+     `entitlement_history`, featured flags + `view_count` on
+     `published_portfolios`, template metadata columns
+     (category/featured/sort_order/thumbnail_url), suspension enforcement
+     in RLS, the registration on/off switch in the signup trigger, and all
+     admin RPCs (each `SECURITY DEFINER` and re-checking `is_admin()`).
+   - [`0004_advanced_admin.sql`](supabase/migrations/0004_advanced_admin.sql)
+     — `portfolio_reports`, `user_feedback`, `feature_flags`,
+     `template_event_daily` (aggregate preview/selection counters),
+     `settings_history` with restore, and their RLS/RPCs.
 4. **Auth settings.** Dashboard → *Authentication* → *URL Configuration*:
    - *Site URL*: your production URL (or `http://localhost:3000` while
      developing).
@@ -115,14 +132,31 @@ Environment variables:
 
 ### Make yourself the first admin
 
-After signing up once, run this in the SQL Editor with your email:
+There is **no public admin registration** and no hardcoded admin password.
+Every new account is created with `role = 'user'`, and column privileges
+make it impossible to self-promote through the API. The first admin is
+activated once, by hand, in SQL:
 
-```sql
-update public.profiles set role = 'admin' where email = 'you@example.com';
-```
+1. Register normally on the site (e.g. https://astropages-six.vercel.app/register).
+2. In Supabase: *Authentication → Users* (or *Table Editor → profiles*),
+   find your account and copy its **UUID**.
+3. SQL Editor → run (replace the placeholder UUID with yours):
 
-Sign out and back in, then open `/admin`. (This must be done in SQL: the
-API deliberately cannot change `role`.)
+   ```sql
+   update public.profiles
+   set role = 'admin'
+   where id = '00000000-0000-0000-0000-000000000000'; -- ← your UUID
+   ```
+
+4. Verify: `select email, role from public.profiles where role = 'admin';`
+5. Sign in on the site and open **`/admin`**
+   (https://astropages-six.vercel.app/admin). An *Admin Panel* link also
+   appears in your dashboard profile menu.
+
+**Revoke:** from `/admin/users` (another admin can demote you), or in SQL:
+`update public.profiles set role = 'user' where id = '<uuid>';`
+The panel and the `admin_set_role` RPC both refuse to remove the **last**
+admin, so you cannot lock yourself out through the UI.
 
 ---
 
@@ -184,20 +218,146 @@ There is no payment gateway; Pro is a manual, admin-approved upgrade.
    `plan = 'pro'` with the same expiry (extending from the current expiry
    if Pro is still active). In Supabase mode this runs through the
    `admin_approve_upgrade` RPC, which re-checks that you are an admin.
-4. The user can now publish with the Pro templates (Developer Bento,
-   Executive). When Pro expires, `isProActive` treats them as free again:
+4. The user can now publish with the seven Premium templates (Bento Grid,
+   Creative Studio, Corporate Executive, Glass Studio, Editorial Magazine,
+   Photography Gallery, Freelancer Pro). When Pro expires, `isProActive` treats them as free again:
    already-published pages stay live, but re-publishing with a Pro template
    is blocked until renewal.
-5. From `/admin` you can also set a custom Pro expiry date per user,
-   suspend/reactivate accounts, and activate/deactivate templates.
+5. From `/admin/subscriptions` you can also grant/revoke Premium, set a
+   custom expiry date per user, and see the full entitlement history.
+   Every change is audit-logged.
+
+**Payment-provider extension point:** entitlements are manual today —
+`profiles.plan` + `profiles.pro_expires_at`, changed only through the
+admin RPCs (`admin_set_plan`, `admin_approve_upgrade`,
+`admin_set_pro_expiry`), which write `entitlement_history` and the audit
+log. To add live billing later (Stripe, Safepay, etc.), add a webhook
+route that verifies the provider signature server-side and then calls the
+same entitlement update with `SUPABASE_SERVICE_ROLE_KEY`; no UI or RLS
+changes are needed, and revenue figures should only be shown once real
+payment rows exist.
 
 ---
 
+
+## Themes (Light / Dark / System)
+
+The app chrome (landing, auth, dashboard, admin) uses `next-themes` with
+semantic CSS-variable tokens in `src/app/globals.css` (`--background`,
+`--foreground`, `--card`, `--muted`, `--border`, `--primary`, `--accent`,
+`--destructive`, …) mapped in `tailwind.config.ts`. The Sun/Moon/Monitor
+selector lives in the landing navbar, dashboard header, admin sidebar and
+account settings. New visitors default to **System** (or the admin's
+*default theme* setting); the choice persists in `localStorage`
+(`astropages:theme`) and, for signed-in users, in
+`profiles.theme_preference`. System mode follows OS changes live.
+
+**Portfolios are independent:** each portfolio has its own appearance mode
+(Template default / Light / Dark / System = the *visitor's* OS) plus
+colours, gradient, font family/size, hero/project layout, radius, section
+order/visibility and an animation toggle, edited with live preview under
+*Dashboard → Appearance*. The app theme never overrides a published page.
+
+## Template library (12 templates)
+
+Astro Minimal, Developer Terminal, Bento Grid, Creative Studio, Cyber
+Neon, Corporate Executive, Glass Studio, Editorial Magazine, Student
+Launch, Photography Gallery, Freelancer Pro, Cosmic Motion — five free,
+seven Premium. The gallery (`/templates`, *Dashboard → Templates*) renders
+**actual scaled live previews** (not images), with category tabs, search,
+Free/Premium and Light/Dark filters, and a full-screen desktop/mobile live
+preview. Switching templates preserves all content. Legacy IDs
+(`cyber`, `minimal`, `bento`, `executive`) still render via aliases.
+Demo pages: `/p/demo-<template-id>` with six fictional personas.
+
+**Registering a new template layout:**
+
+1. Add a `TemplateMeta` entry (unique `id`, name, category, tone, plan,
+   persona) to `TEMPLATES` in `src/types/index.ts`.
+2. Add its layout branch + palette in
+   `src/components/templates/PortfolioView.tsx`, reusing the shared
+   section renderer so content stays presentation-independent.
+3. Map a fictional demo persona in `src/lib/personas.ts`.
+4. Insert a matching row into `public.templates` (new migration or the
+   admin Templates page metadata) so publish gating
+   (`can_publish_template`) recognises the ID and its plan.
+5. Extend the registry tests in `src/lib/utilities/logic.test.ts`.
+
+Admins can rename/re-categorise/feature/reorder templates and disable them
+for **new** selections from `/admin/templates`; disabling never breaks
+already-published portfolios.
+
+## Super Admin Panel
+
+Routes: `/admin` (Owner Command Center), `/admin/users`,
+`/admin/portfolios`, `/admin/templates`, `/admin/analytics`,
+`/admin/subscriptions`, `/admin/reports`, `/admin/feedback`,
+`/admin/content`, `/admin/settings`, `/admin/activity`.
+Unauthenticated visitors are redirected to login (middleware); signed-in
+non-admins see an access-denied screen; every data operation is enforced
+again by RLS and admin RPCs that re-check `is_admin()` server-side — the
+browser never holds a privileged key. **Ctrl/Cmd+K** opens a command
+palette searching users, portfolios and templates (bounded, admin-only).
+
+- **Command Center:** *Needs Attention* (pending reports, unread feedback,
+  pending upgrade requests, failed admin operations), real stats (users,
+  active users = signed in or edited within 30 days, portfolios,
+  published/drafts, free/premium, active templates, aggregate page
+  views), 7/30/90/all charts. Revenue shows "Billing not connected"
+  until a payment provider exists — never invented figures.
+- **Users:** server-paginated search + plan/status/role/date filters,
+  detail view, grant/revoke Premium, suspend/reactivate (suspended users
+  get a blocked screen; writes are also blocked in RLS), assign/revoke
+  admin with a last-admin guard. Passwords/tokens are never exposed.
+- **Portfolios:** search/filter, preview, feature/unfeature (featured
+  portfolios appear in the landing showcase), unpublish with a recorded
+  moderation reason. Unpublishing removes only the public snapshot —
+  content is preserved and the owner can republish.
+- **Reports:** every public portfolio has a *Report Portfolio* action
+  (reason + optional explanation). Reports are deduplicated per
+  reporter+slug (24 h) and rate-limited (5/hour) in the
+  `submit_portfolio_report` RPC; nothing is ever auto-unpublished.
+  Admins triage New → Reviewing → Resolved/Dismissed in `/admin/reports`.
+- **Feedback:** users send bug/feature/template/general feedback from
+  *Dashboard → Feedback*; it is private to the owner and admins (RLS).
+  Admins manage status in `/admin/feedback`.
+- **Content & Settings:** landing announcement, featured showcase,
+  platform name/description/contact, branding (logo/favicon/accent),
+  plan price/features, registration on/off (enforced in the signup
+  trigger — note it also blocks users created from the Supabase
+  dashboard while off), maintenance mode (middleware-enforced, admins
+  bypass), feature flags, and **settings history** with one-click restore
+  of previous values (restores are themselves recorded; irreversible
+  actions are not presented as undoable).
+- **Feature flags** (`feature_flags` table): `portfolio_reporting`,
+  `user_feedback`, `featured_showcase`, `template_gallery` (on) and
+  `custom_domains` (off — not implemented yet; enabling the flag alone
+  does not create the feature). Disabling preserves existing content.
+- **Analytics:** registrations/creation/published over time, template
+  popularity, free vs premium, template preview→selection conversion and
+  adoption. Page views and template events are **aggregate counters
+  only** — no visitor identities, no personal data; views are page
+  views, not unique visitors.
+- **Activity:** immutable audit log (`admin_audit_logs`) of role,
+  suspension, entitlement, moderation, template, settings, flag, report
+  and feedback changes, plus failed admin operations. Searchable and
+  paginated; not editable through the UI; no secrets are logged.
+
+In **demo mode** (no Supabase keys) the admin panel runs on a clearly
+labelled fictional local dataset so every screen can be explored; it is
+not production data and grants no real access.
+
 ## Testing checklist
 
-Unit tests: `npm test` covers slugify/validation (valid, reserved, bad
-characters), template entitlement, Pro expiry, completion %, snapshot
-isolation, and URL safety (`src/lib/utilities/logic.test.ts`).
+Unit tests: `npm test` covers slugify/validation, the 12-template
+registry (unique IDs, 5 free/7 premium, categories/tones), legacy aliases,
+switching preserving content, gallery filters, portfolio theme-mode
+resolution, demo personas, snapshot isolation and URL safety
+(`src/lib/utilities/logic.test.ts`), plus admin authorization logic
+(role checks, last-admin guard, self-suspension guard, entitlements,
+active-user definition, aggregation) and platform-settings validation
+(`src/lib/admin/logic.test.ts`). Live RLS/RPC permission behaviour must be
+verified against Supabase after running migrations 0002–0004.
 
 Manual checks, mapped to the product workflows (run in Supabase mode before
 launch; demo mode covers the same flows locally):

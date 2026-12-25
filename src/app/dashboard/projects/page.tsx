@@ -18,7 +18,7 @@ function move<T>(arr: T[], i: number, dir: -1 | 1): T[] {
 }
 
 const Err = ({ msg }: { msg?: string }) =>
-  msg ? <span className="block text-xs text-red-400 mt-1">{msg}</span> : null;
+  msg ? <span className="block text-xs text-red-600 dark:text-red-300 mt-1">{msg}</span> : null;
 
 export default function ProjectsPage() {
   const { data, setData, saveState } = useApp();
@@ -76,21 +76,21 @@ export default function ProjectsPage() {
             <Card key={p.id} className="p-4 sm:p-5">
               <div className="flex gap-4">
                 {p.image
-                  ? <img src={p.image} alt={p.title || "Project thumbnail"} className="w-24 h-20 sm:w-32 sm:h-24 object-cover rounded-xl shrink-0 border border-white/10" />
-                  : <div className="w-24 h-20 sm:w-32 sm:h-24 rounded-xl shrink-0 border border-dashed border-white/15 bg-ink/50 grid place-items-center text-muted2"><FolderKanban size={24} /></div>}
+                  ? <img src={p.image} alt={p.title || "Project thumbnail"} className="w-24 h-20 sm:w-32 sm:h-24 object-cover rounded-xl shrink-0 border border-border" />
+                  : <div className="w-24 h-20 sm:w-32 sm:h-24 rounded-xl shrink-0 border border-dashed border-border bg-ink/50 grid place-items-center text-muted2"><FolderKanban size={24} /></div>}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start gap-2">
                     <h3 className="font-display font-bold text-mist truncate">{p.title || "Untitled project"}</h3>
                     <span className="flex-1" />
                     <span className="inline-flex gap-1 shrink-0">
                       <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => setProjects(move(data.projects, i, -1))}
-                        className="grid place-items-center w-8 h-8 rounded-lg border border-white/10 text-muted2 hover:bg-white/5 disabled:opacity-30"><ChevronUp size={15} /></button>
+                        className="grid place-items-center w-8 h-8 rounded-lg border border-border text-muted2 hover:bg-muted disabled:opacity-30"><ChevronUp size={15} /></button>
                       <button type="button" aria-label="Move down" disabled={i === data.projects.length - 1} onClick={() => setProjects(move(data.projects, i, 1))}
-                        className="grid place-items-center w-8 h-8 rounded-lg border border-white/10 text-muted2 hover:bg-white/5 disabled:opacity-30"><ChevronDown size={15} /></button>
+                        className="grid place-items-center w-8 h-8 rounded-lg border border-border text-muted2 hover:bg-muted disabled:opacity-30"><ChevronDown size={15} /></button>
                       <button type="button" aria-label={editing ? "Close editor" : "Edit project"} aria-expanded={editing} onClick={() => setEditingId(editing ? null : p.id)}
-                        className={`grid place-items-center w-8 h-8 rounded-lg border ${editing ? "border-accent/50 text-accent bg-accent/10" : "border-white/10 text-muted2 hover:bg-white/5"}`}><Pencil size={15} /></button>
+                        className={`grid place-items-center w-8 h-8 rounded-lg border ${editing ? "border-accent/50 text-accent bg-accent/10" : "border-border text-muted2 hover:bg-muted"}`}><Pencil size={15} /></button>
                       <button type="button" aria-label="Delete project" onClick={() => setConfirm(p)}
-                        className="grid place-items-center w-8 h-8 rounded-lg border border-white/10 text-red-400 hover:bg-red-500/10"><Trash2 size={15} /></button>
+                        className="grid place-items-center w-8 h-8 rounded-lg border border-border text-red-600 dark:text-red-300 hover:bg-red-500/10"><Trash2 size={15} /></button>
                     </span>
                   </div>
                   <p className="text-sm text-muted2 mt-1 line-clamp-2">{p.description || "No description yet."}</p>
@@ -109,7 +109,7 @@ export default function ProjectsPage() {
               </div>
 
               {editing && (
-                <div className="mt-5 pt-5 border-t border-white/10 space-y-4">
+                <div className="mt-5 pt-5 border-t border-border space-y-4">
                   <ImageUpload label="Project thumbnail" value={p.image} onChange={(v: string) => update(p.id, { image: v })} />
                   <Field label="Title"><input className={inputCls} value={p.title} maxLength={100} onChange={(e) => update(p.id, { title: e.target.value })} placeholder="Project name" /><Err msg={errs.title} /></Field>
                   <Field label="Description"><textarea className={inputCls} rows={3} maxLength={1000} value={p.description} onChange={(e) => update(p.id, { description: e.target.value })} placeholder="What it does and why it matters." /><Err msg={errs.description} /></Field>

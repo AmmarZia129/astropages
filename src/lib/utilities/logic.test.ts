@@ -1,6 +1,9 @@
 import {describe, expect, it} from "vitest";
 import {
   canUseTemplate,
+  filterTemplates,
+  resolvePortfolioMode,
+  switchTemplate,
   completion,
   isProActive,
   makeSnapshot,
@@ -8,11 +11,12 @@ import {
   slugify,
   validateSlug,
 } from "./logic";
-import {SAMPLE, emptyPortfolio} from "@/types";
+import {SAMPLE, TEMPLATES, TEMPLATE_CATEGORIES, emptyPortfolio, resolveTemplateId, templateMeta} from "@/types";
+import {PERSONAS, demoForTemplate} from "@/lib/personas";
 
 describe("slugify", () => {
   it("lowercases and hyphenates", () => {
-    expect(slugify("Ammar Zia")).toBe("ammar-zia");
+    expect(slugify("Alex Carter")).toBe("alex-carter");
     expect(slugify("  Jane   Doe!! ")).toBe("jane-doe");
   });
   it("strips leading/trailing separators and collapses runs", () => {
@@ -29,7 +33,7 @@ describe("slugify", () => {
 
 describe("validateSlug", () => {
   it("accepts valid slugs", () => {
-    expect(validateSlug("ammar-zia").ok).toBe(true);
+    expect(validateSlug("alex-carter").ok).toBe(true);
     expect(validateSlug("abc").ok).toBe(true);
     expect(validateSlug("a1-b2-c3").ok).toBe(true);
     expect(validateSlug("a".repeat(40)).ok).toBe(true);
@@ -49,7 +53,7 @@ describe("validateSlug", () => {
     expect(validateSlug("p").ok).toBe(false);
   });
   it("rejects bad characters and malformed hyphens", () => {
-    for (const bad of ["Ammar", "ammar_zia", "ammar zia", "-ammar", "ammar-", "ammar--zia", "ammar.zia", "ammar/zia"]) {
+    for (const bad of ["Alex", "alex_carter", "alex carter", "-alex", "alex-", "alex--carter", "alex.carter", "alex/carter"]) {
       expect(validateSlug(bad).ok, bad).toBe(false);
     }
   });
@@ -162,7 +166,7 @@ describe("makeSnapshot", () => {
 describe("safeUrl", () => {
   it("allows http, https, mailto and empty", () => {
     expect(safeUrl("")).toBe(true);
-    expect(safeUrl("https://github.com/AmmarZia129")).toBe(true);
+    expect(safeUrl("https://github.com/example-user")).toBe(true);
     expect(safeUrl("http://example.com/page")).toBe(true);
     expect(safeUrl("mailto:hello@example.com")).toBe(true);
   });
@@ -175,5 +179,83 @@ describe("safeUrl", () => {
     expect(safeUrl("/relative/path")).toBe(false);
     expect(safeUrl("example.com")).toBe(false);
     expect(safeUrl("not a url")).toBe(false);
+  });
+});
+
+describe("template registry (section 27)", () => {
+  it("has exactly 12 templates with unique ids and names", () => {
+    expect(TEMPLATES).toHaveLength(12);
+    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(12);
+    expect(new Set(TEMPLATES.map((t) => t.name)).size).toBe(12);
+  });
+  it("splits 5 free / 7 premium and covers every gallery category", () => {
+    expect(TEMPLATES.filter((t) => t.plan === "free")).toHaveLength(5);
+    expect(TEMPLATES.filter((t) => t.plan === "pro")).toHaveLength(7);
+    for (const c of TEMPLATE_CATEGORIES.filter((c) => c !== "All")) {
+      expect(TEMPLATES.some((t) => t.category === c), c).toBe(true);
+    }
+    expect(TEMPLATES.some((t) => t.tone === "light")).toBe(true);
+    expect(TEMPLATES.some((t) => t.tone === "dark")).toBe(true);
+  });
+  it("legacy ids resolve to modern templates so published portfolios keep rendering", () => {
+    expect(resolveTemplateId("cyber")).toBe("cyber-neon");
+    expect(resolveTemplateId("minimal")).toBe("astro-minimal");
+    expect(resolveTemplateId("bento")).toBe("bento-grid");
+    expect(resolveTemplateId("executive")).toBe("corporate-executive");
+    expect(resolveTemplateId("unknown-thing")).toBe("astro-minimal");
+    expect(templateMeta("executive").plan).toBe("pro");
+  });
+  it("free plan is gated from premium templates, legacy ids included", () => {
+    for (const t of TEMPLATES) {
+      expect(canUseTemplate("free", t.id), t.id).toBe(t.plan === "free");
+      expect(canUseTemplate("pro", t.id), t.id).toBe(true);
+    }
+  });
+  it("switching templates preserves all content", () => {
+    const before = structuredClone(SAMPLE);
+    for (const t of TEMPLATES) {
+      const after = switchTemplate(before, t.id);
+      expect(after.template).toBe(t.id);
+      const {template: _a, ...restAfter} = after;
+      const {template: _b, ...restBefore} = before;
+      expect(restAfter).toEqual(restBefore);
+    }
+    // Original is not mutated.
+    expect(before.template).toBe(SAMPLE.template);
+  });
+  it("gallery filters combine search, category, plan and tone", () => {
+    expect(filterTemplates(TEMPLATES, {})).toHaveLength(12);
+    expect(filterTemplates(TEMPLATES, {query: "terminal"})).toHaveLength(1);
+    expect(filterTemplates(TEMPLATES, {category: "Photography"})).toHaveLength(1);
+    expect(filterTemplates(TEMPLATES, {plan: "free"})).toHaveLength(5);
+    expect(filterTemplates(TEMPLATES, {tone: "light", plan: "pro"}).every((t) => t.tone === "light" && t.plan === "pro")).toBe(true);
+    expect(filterTemplates(TEMPLATES, {query: "no-such-template"})).toHaveLength(0);
+  });
+  it("every template has a fictional demo persona with real content", () => {
+    expect(Object.keys(PERSONAS)).toHaveLength(6);
+    for (const t of TEMPLATES) {
+      const demo = demoForTemplate(t.id);
+      expect(demo.template).toBe(t.id);
+      expect(demo.name.length).toBeGreaterThan(2);
+      expect(demo.projects.length).toBeGreaterThan(0);
+      expect(JSON.stringify(demo).toLowerCase()).not.toContain("lorem ipsum");
+    }
+  });
+});
+
+describe("portfolio theme mode resolution (section 26)", () => {
+  it("explicit light/dark always wins over OS and template", () => {
+    expect(resolvePortfolioMode("light", "cyber-neon", true)).toBe("light");
+    expect(resolvePortfolioMode("dark", "astro-minimal", false)).toBe("dark");
+  });
+  it("system follows the visitor's OS preference", () => {
+    expect(resolvePortfolioMode("system", "astro-minimal", true)).toBe("dark");
+    expect(resolvePortfolioMode("system", "cyber-neon", false)).toBe("light");
+  });
+  it("template-default (and unset) uses the template's own tone", () => {
+    expect(resolvePortfolioMode("template-default", "cyber-neon", false)).toBe("dark");
+    expect(resolvePortfolioMode("template-default", "astro-minimal", true)).toBe("light");
+    expect(resolvePortfolioMode(undefined, "developer-terminal", false)).toBe("dark");
+    expect(resolvePortfolioMode("template-default", "minimal", true)).toBe("light");
   });
 });

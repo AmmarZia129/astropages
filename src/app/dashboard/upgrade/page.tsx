@@ -8,7 +8,7 @@ import { isProActive } from "@/lib/utilities/logic";
 import { upgradeSchema } from "@/lib/validation/schemas";
 
 const FREE_FEATURES = [
-  "Cyber Professional & Minimal Professional templates",
+  "5 free templates, light & dark",
   "Full portfolio editor with live preview",
   "Projects, skills, education & experience sections",
   "Accent, background and font presets",
@@ -16,7 +16,7 @@ const FREE_FEATURES = [
 ];
 const PRO_FEATURES = [
   "Everything in Free",
-  "Developer Bento & Executive templates",
+  "All 7 premium templates",
   "Custom accent and background colours",
   "Reorder portfolio sections",
   "A more distinctive, premium identity",
@@ -62,10 +62,10 @@ export default function UpgradePage() {
 
   const statusBadge = myRequest && (
     myRequest.status === "pending"
-      ? <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 text-amber-300 px-3 py-1.5 text-xs font-bold"><Clock size={13} />Pending review</span>
+      ? <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 text-amber-700 dark:text-amber-300 px-3 py-1.5 text-xs font-bold"><Clock size={13} />Pending review</span>
       : myRequest.status === "approved"
-        ? <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 text-emerald-300 px-3 py-1.5 text-xs font-bold"><CheckCircle2 size={13} />Approved</span>
-        : <span className="inline-flex items-center gap-1.5 rounded-full bg-red-400/15 text-red-300 px-3 py-1.5 text-xs font-bold"><XCircle size={13} />Rejected</span>
+        ? <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 text-xs font-bold"><CheckCircle2 size={13} />Approved</span>
+        : <span className="inline-flex items-center gap-1.5 rounded-full bg-red-400/15 text-red-600 dark:text-red-300 px-3 py-1.5 text-xs font-bold"><XCircle size={13} />Rejected</span>
   );
 
   return (
@@ -78,7 +78,7 @@ export default function UpgradePage() {
 
         {pro && (
           <Card className="p-5 border-amber-400/40">
-            <p className="font-display font-bold text-lg inline-flex items-center gap-2 text-amber-300"><Crown size={20} />You are on Pro</p>
+            <p className="font-display font-bold text-lg inline-flex items-center gap-2 text-amber-700 dark:text-amber-300"><Crown size={20} />You are on Pro</p>
             <p className="text-sm text-muted2 mt-1.5">
               {expiry ? `Your Pro plan is active until ${expiry}.` : "Your Pro plan is active with no expiry date set."}
               {demo && " (Demo mode: this plan was set with the demo toggle, not a real payment.)"}
@@ -107,13 +107,13 @@ export default function UpgradePage() {
 
           <Card className={`p-6 ${pro ? "border-amber-400/50" : "border-violet2/50"}`}>
             <div className="flex items-center gap-2">
-              <h3 className="font-display font-bold text-lg inline-flex items-center gap-2"><Crown size={18} className="text-amber-300" />Pro</h3>
-              {pro && <span className="rounded-full bg-amber-400/15 text-amber-300 px-2.5 py-0.5 text-[11px] font-bold uppercase">Current plan</span>}
+              <h3 className="font-display font-bold text-lg inline-flex items-center gap-2"><Crown size={18} className="text-amber-700 dark:text-amber-300" />Pro</h3>
+              {pro && <span className="rounded-full bg-amber-400/15 text-amber-700 dark:text-amber-300 px-2.5 py-0.5 text-[11px] font-bold uppercase">Current plan</span>}
             </div>
             <p className="font-display text-3xl font-extrabold mt-3">PKR 1,000<span className="text-sm font-medium text-muted2"> / month</span></p>
             <ul className="space-y-2.5 mt-5 text-sm text-muted2">
               {PRO_FEATURES.map((f) => (
-                <li key={f} className="flex gap-2.5"><Check size={16} className="text-amber-300 shrink-0 mt-0.5" />{f}</li>
+                <li key={f} className="flex gap-2.5"><Check size={16} className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />{f}</li>
               ))}
             </ul>
           </Card>
@@ -133,7 +133,7 @@ export default function UpgradePage() {
             </dl>
             {myRequest.note && <p className="text-sm text-muted2 mt-3">Your note: <span className="text-mist">{myRequest.note}</span></p>}
             {myRequest.status === "approved" && fmt(myRequest.pro_expires_at) && (
-              <p className="text-sm text-emerald-300 mt-3">Pro active until {fmt(myRequest.pro_expires_at)}.</p>
+              <p className="text-sm text-emerald-700 dark:text-emerald-300 mt-3">Pro active until {fmt(myRequest.pro_expires_at)}.</p>
             )}
             {myRequest.status === "rejected" && (
               <p className="text-sm text-muted2 mt-3">This request was not approved — usually because payment could not be verified. You can submit a new request below.</p>
@@ -152,7 +152,7 @@ export default function UpgradePage() {
                 <li>You send PKR 1,000 and share the transaction reference.</li>
                 <li>An admin verifies the payment and activates Pro on your account for one month. Your status above updates when it is decided.</li>
               </ol>
-              {demo && <p className="text-sm text-amber-300 mt-3">Demo mode: submitting stores the request in this browser only, so you can see the full flow. No real payment is taken.</p>}
+              {demo && <p className="text-sm text-amber-700 dark:text-amber-300 mt-3">Demo mode: submitting stores the request in this browser only, so you can see the full flow. No real payment is taken.</p>}
             </div>
 
             <div className="grid sm:grid-cols-2 gap-4">
@@ -169,7 +169,7 @@ export default function UpgradePage() {
               <textarea className={inputCls} rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)}
                 placeholder="e.g. Paid via Easypaisa, transaction ID 123456789" />
             </Field>
-            {error && <p className="text-sm text-red-400" role="alert">{error}</p>}
+            {error && <p className="text-sm text-red-600 dark:text-red-300" role="alert">{error}</p>}
             <div className="flex flex-wrap items-center gap-3">
               <Btn onClick={submit} disabled={busy || pending}>
                 <Send size={15} />{busy ? "Submitting…" : pending ? "Request pending review" : "Submit upgrade request"}

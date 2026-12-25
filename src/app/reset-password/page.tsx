@@ -47,14 +47,14 @@ export default function ResetPasswordPage() {
 
             {sent ? (
               <div>
-                <span className="grid place-items-center w-14 h-14 rounded-2xl bg-emerald-400/15 text-emerald-300">
+                <span className="grid place-items-center w-14 h-14 rounded-2xl bg-emerald-400/15 text-emerald-700 dark:text-emerald-300">
                   <MailCheck size={26} />
                 </span>
                 <h1 className="font-display text-3xl font-extrabold mt-5">Check your inbox</h1>
                 <p className="text-muted2 mt-3 leading-relaxed text-sm">
                   {demo ? (
                     <>
-                      <strong className="text-amber-200">Demo mode:</strong> no email was
+                      <strong className="text-amber-700 dark:text-amber-300">Demo mode:</strong> no email was
                       actually sent — demo accounts sign in locally with any email and an
                       8+ character password.
                     </>
@@ -88,13 +88,13 @@ export default function ResetPasswordPage() {
                 </p>
 
                 {demo && (
-                  <div className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100" role="note">
+                  <div className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300" role="note">
                     <strong className="font-semibold">Demo mode:</strong> any email + 8+
                     char password signs you in locally — no reset email is sent.
                   </div>
                 )}
                 {formError && (
-                  <div className="mt-6 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-950/60 px-4 py-3 text-sm text-red-100" role="alert">
+                  <div className="mt-6 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-50 dark:bg-red-50 dark:bg-red-950/60 px-4 py-3 text-sm text-red-800 dark:text-red-100" role="alert">
                     <TriangleAlert size={16} className="mt-0.5 shrink-0" /> {formError}
                   </div>
                 )}
@@ -110,7 +110,7 @@ export default function ResetPasswordPage() {
                       className={inputCls}
                       aria-invalid={!!error}
                     />
-                    {error && <span className="block text-xs text-red-300 mt-1.5">{error}</span>}
+                    {error && <span className="block text-xs text-red-600 dark:text-red-300 mt-1.5">{error}</span>}
                   </Field>
                   <Btn type="submit" disabled={loading} className="w-full py-3">
                     {loading ? <Loader2 size={17} className="animate-spin" /> : null}

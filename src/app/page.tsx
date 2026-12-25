@@ -9,13 +9,17 @@ import { SAMPLE, TEMPLATES, type TemplateId, type TemplateMeta } from "@/types";
 import { useApp } from "@/lib/store";
 import { Btn, Card, Logo } from "@/components/ui/ui";
 import PortfolioView from "@/components/templates/PortfolioView";
+import ThemeToggle from "@/components/theme/ThemeToggle";
+import {demoForTemplate} from "@/lib/personas";
+import Showcase,{AnnouncementBar} from "@/components/Showcase";
 
+const FEATURED=TEMPLATES.filter(t=>["cyber-neon","astro-minimal","bento-grid","creative-studio"].includes(t.id));
 const DEMO_CHIP = "Demo mode — connect Supabase for real accounts";
 
 function Nav() {
   const { demo, user } = useApp();
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-ink/85 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-border bg-ink/85 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5">
         <Logo />
         <nav className="hidden items-center gap-8 text-sm font-medium text-muted2 md:flex" aria-label="Primary">
@@ -24,8 +28,9 @@ function Nav() {
           <a href="#pricing" className="transition hover:text-mist">Pricing</a>
         </nav>
         <div className="flex items-center gap-2.5">
+          <ThemeToggle compact/>
           {demo && (
-            <span className="hidden rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold text-amber-200 lg:inline-block">
+            <span className="hidden rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 lg:inline-block">
               {DEMO_CHIP}
             </span>
           )}
@@ -45,7 +50,7 @@ function Nav() {
 
 /** Scaled-down live render of a template using the sample portfolio. */
 function TemplateThumb({ id }: { id: TemplateId }) {
-  const d = useMemo(() => ({ ...structuredClone(SAMPLE), template: id }), [id]);
+  const d = useMemo(() => demoForTemplate(id), [id]);
   return (
     <div className="relative h-64 overflow-hidden bg-surface" aria-hidden="true">
       <div className="pointer-events-none absolute left-0 top-0 w-[1150px] origin-top-left scale-[0.335]">
@@ -63,7 +68,7 @@ function TemplateCard({ t }: { t: TemplateMeta }) {
       <div className="p-5">
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-display text-lg font-bold text-mist">{t.name}</h3>
-          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${t.plan === "pro" ? "bg-violet2/20 text-violet-200" : "bg-accent/15 text-accent"}`}>
+          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${t.plan === "pro" ? "bg-violet2/20 text-violet-700 dark:text-violet-300" : "bg-accent/15 text-accent"}`}>
             {t.plan === "pro" ? "Pro" : "Free"}
           </span>
         </div>
@@ -93,7 +98,7 @@ const FEATURES = [
 ];
 
 const FREE_FEATURES = [
-  "Cyber Professional & Minimal Professional templates",
+  "5 free templates, light & dark",
   "No-code editor with real-time preview",
   "Publish to a public AstroPages link",
   "Skills, education, experience & projects",
@@ -102,7 +107,7 @@ const FREE_FEATURES = [
 ];
 const PRO_FEATURES = [
   "Everything in Free",
-  "Developer Bento & Executive premium templates",
+  "All 7 premium templates",
   "Remove AstroPages branding from your page",
   "Priority access to new templates as they launch",
   "Custom domain support (roadmap — manual configuration on request)",
@@ -111,7 +116,7 @@ const PRO_FEATURES = [
 const FAQS = [
   { q: "How does publishing work?", a: "When you are happy with your portfolio, choose your public slug (for example, your-name) and hit Publish. Your page goes live at your AstroPages link immediately, and that link is what you share. You can unpublish at any time to take it offline." },
   { q: "Do I need to know how to code?", a: "No. AstroPages is a fully no-code builder: you fill in forms for your details and projects, pick a template, adjust colors and fonts with simple controls, and publish. There is no HTML, CSS or hosting setup involved." },
-  { q: "What is the difference between Free and Pro?", a: "Free (PKR 0) includes the Cyber Professional and Minimal Professional templates, the full editor, and publishing to a public link with AstroPages branding. Pro (PKR 1,000/month) adds the Developer Bento and Executive premium templates and removes AstroPages branding from your published page." },
+  { q: "What is the difference between Free and Pro?", a: "Free (PKR 0) includes 5 free templates, the full editor, and publishing to a public link with AstroPages branding. Pro (PKR 1,000/month) adds all 7 premium templates and Executive premium templates and removes AstroPages branding from your published page." },
   { q: "Can I edit my portfolio after publishing?", a: "Yes. Your editor keeps a working draft separate from the live page. Make changes whenever you like, preview them, and publish again to update your public page — your link stays the same." },
   { q: "Can I use my own custom domain?", a: "Not self-service yet, and we would rather be honest about that. Custom domains are on the Pro roadmap; in the meantime, Pro members can request manual domain configuration and we will help point their domain at their portfolio." },
 ];
@@ -149,19 +154,20 @@ function SectionHead({ eyebrow, title, sub }: { eyebrow: string; title: string; 
 }
 
 export default function LandingPage() {
-  const { demo } = useApp();
-  const [tab, setTab] = useState<TemplateId>("cyber");
-  const preview = useMemo(() => ({ ...structuredClone(SAMPLE), template: tab }), [tab]);
+  const { demo, settings } = useApp();
+  const [tab, setTab] = useState<TemplateId>("cyber-neon");
+  const preview = useMemo(() => demoForTemplate(tab), [tab]);
 
   return (
     <div className="min-h-screen bg-ink font-sans text-mist">
+      <AnnouncementBar />
       <Nav />
       <main>
         {/* Hero */}
         <section className="relative overflow-hidden">
           <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(900px 500px at 80% -10%, rgba(57,213,255,.16), transparent), radial-gradient(700px 450px at 5% 10%, rgba(139,92,246,.18), transparent)" }} />
           <div className="relative mx-auto max-w-7xl px-5 pb-16 pt-16 text-center sm:pt-24">
-            <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-xs font-semibold text-muted2">
+            <p className="mx-auto inline-flex items-center gap-2 rounded-full border border-border bg-muted/60 px-4 py-1.5 text-xs font-semibold text-muted2">
               <span className="h-2 w-2 rounded-full bg-accent" /> Your portfolio. Your identity.
             </p>
             <h1 className="mx-auto mt-7 max-w-3xl font-display text-5xl font-extrabold leading-[1.05] tracking-tight sm:text-6xl">
@@ -179,27 +185,27 @@ export default function LandingPage() {
             {/* Browser-frame live preview */}
             <div className="mx-auto mt-14 max-w-5xl text-left">
               <div className="mb-4 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Preview template">
-                {TEMPLATES.map((t) => (
+                {FEATURED.map((t) => (
                   <button
                     key={t.id}
                     role="tab"
                     aria-selected={tab === t.id}
                     onClick={() => setTab(t.id)}
-                    className={`rounded-full px-4 py-2 text-sm font-semibold transition ${tab === t.id ? "bg-gradient-to-r from-accent to-violet2 text-white shadow-glow" : "border border-white/15 text-muted2 hover:bg-white/5 hover:text-mist"}`}
+                    className={`rounded-full px-4 py-2 text-sm font-semibold transition ${tab === t.id ? "bg-gradient-to-r from-accent to-violet2 text-white shadow-glow" : "border border-border text-muted2 hover:bg-muted hover:text-mist"}`}
                   >
                     {t.name}{t.plan === "pro" ? " · Pro" : ""}
                   </button>
                 ))}
               </div>
-              <div className="overflow-hidden rounded-2xl border border-white/12 bg-surface shadow-card2">
-                <div className="flex items-center gap-3 border-b border-white/10 bg-card/80 px-4 py-3">
+              <div className="overflow-hidden rounded-2xl border border-border bg-surface shadow-card2">
+                <div className="flex items-center gap-3 border-b border-border bg-card/80 px-4 py-3">
                   <span className="flex gap-1.5" aria-hidden="true">
                     <span className="h-3 w-3 rounded-full bg-red-400/80" />
                     <span className="h-3 w-3 rounded-full bg-amber-400/80" />
                     <span className="h-3 w-3 rounded-full bg-emerald-400/80" />
                   </span>
                   <span className="mx-auto flex items-center gap-1.5 rounded-lg bg-ink/70 px-4 py-1.5 text-xs text-muted2">
-                    <Lock size={12} className="text-accent" /> astropages.app/p/{SAMPLE.slug}
+                    <Lock size={12} className="text-accent" /> astropages.app/p/{preview.slug}
                   </span>
                   <span className="w-12" aria-hidden="true" />
                 </div>
@@ -225,7 +231,7 @@ export default function LandingPage() {
                   <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-accent/25 to-violet2/25 text-accent">
                     <s.icon size={22} />
                   </span>
-                  <span className="font-display text-4xl font-extrabold text-white/10">0{i + 1}</span>
+                  <span className="font-display text-4xl font-extrabold text-foreground/10">0{i + 1}</span>
                 </div>
                 <h3 className="mt-5 font-display text-xl font-bold">{s.title}</h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-muted2">{s.body}</p>
@@ -235,11 +241,11 @@ export default function LandingPage() {
         </section>
 
         {/* Templates */}
-        <section id="templates" className="scroll-mt-20 border-y border-white/5 bg-surface/50">
+        <section id="templates" className="scroll-mt-20 border-y border-border bg-surface/50">
           <div className="mx-auto max-w-7xl px-5 py-20">
-            <SectionHead eyebrow="Templates" title="Four looks, one identity — yours" sub="Every template carries the same content, so you can switch styles anytime without re-entering a thing. Open a live demo to see each one at full size." />
+            <SectionHead eyebrow="Templates" title="Twelve looks, one identity — yours" sub="Every template carries the same content, so you can switch styles anytime without re-entering a thing. Open a live demo to see each one at full size." />
             <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
-              {TEMPLATES.map((t) => <TemplateCard key={t.id} t={t} />)}
+              {FEATURED.map((t) => <TemplateCard key={t.id} t={t} />)}
             </div>
             <div className="mt-10 text-center">
               <Btn href="/templates" variant="ghost">Browse all templates <ArrowRight size={15} /></Btn>
@@ -261,8 +267,10 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <Showcase />
+
         {/* Pricing */}
-        <section id="pricing" className="scroll-mt-20 border-y border-white/5 bg-surface/50">
+        <section id="pricing" className="scroll-mt-20 border-y border-border bg-surface/50">
           <div className="mx-auto max-w-7xl px-5 py-20">
             <SectionHead eyebrow="Pricing" title="Free to start. Pro when you're ready." sub="Publish a real portfolio today on the free plan. Upgrade for premium templates and a branding-free page." />
             <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-2">
@@ -271,7 +279,7 @@ export default function LandingPage() {
                 <p className="mt-4 font-display text-5xl font-extrabold">PKR 0</p>
                 <p className="mt-1.5 text-sm text-muted2">forever</p>
                 <ul className="mt-7 flex-1 space-y-3 text-sm text-muted2">
-                  {FREE_FEATURES.map((f) => (
+                  {settings.plans.free_features.map((f) => (
                     <li key={f} className="flex gap-2.5"><Check size={17} className="mt-0.5 shrink-0 text-accent" />{f}</li>
                   ))}
                 </ul>
@@ -281,13 +289,13 @@ export default function LandingPage() {
                 <div className="flex h-full flex-col rounded-[15px] bg-card p-8">
                   <div className="flex items-center justify-between">
                     <h3 className="font-display text-xl font-bold">Pro</h3>
-                    <span className="rounded-full bg-violet2/25 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-violet-200">Most polished</span>
+                    <span className="rounded-full bg-violet2/25 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300">Most polished</span>
                   </div>
-                  <p className="mt-4 font-display text-5xl font-extrabold">PKR 1,000<span className="text-lg font-semibold text-muted2">/month</span></p>
+                  <p className="mt-4 font-display text-5xl font-extrabold">PKR {settings.plans.pro_price_pkr.toLocaleString()}<span className="text-lg font-semibold text-muted2">/month</span></p>
                   <p className="mt-1.5 text-sm text-muted2">billed monthly, cancel anytime</p>
                   <ul className="mt-7 flex-1 space-y-3 text-sm text-muted2">
-                    {PRO_FEATURES.map((f) => (
-                      <li key={f} className="flex gap-2.5"><Check size={17} className="mt-0.5 shrink-0 text-violet-300" />{f}</li>
+                    {settings.plans.pro_features.map((f) => (
+                      <li key={f} className="flex gap-2.5"><Check size={17} className="mt-0.5 shrink-0 text-violet-700 dark:text-violet-300" />{f}</li>
                     ))}
                   </ul>
                   <Btn href="/register" className="mt-8 w-full py-3">Go Pro</Btn>
@@ -312,14 +320,15 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-white/10 bg-surface/60">
+      <footer className="border-t border-border bg-surface/60">
         <div className="mx-auto max-w-7xl px-5 py-12">
           <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
             <div>
               <Logo />
-              <p className="mt-3 text-sm text-muted2">Your portfolio. Your identity.</p>
+              <p className="mt-3 text-sm text-muted2">{settings.general.description}</p>
+              {settings.general.contact_email&&<p className="mt-1 text-sm text-muted2">{settings.general.contact_email}</p>}
               {demo && (
-                <span className="mt-4 inline-block rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold text-amber-200">
+                <span className="mt-4 inline-block rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
                   {DEMO_CHIP}
                 </span>
               )}
@@ -332,7 +341,7 @@ export default function LandingPage() {
               <Link href="/register" className="hover:text-mist">Create Portfolio</Link>
             </nav>
           </div>
-          <p className="mt-10 border-t border-white/5 pt-6 text-xs text-muted2">© {new Date().getFullYear()} AstroPages. Built for students and professionals everywhere.</p>
+          <p className="mt-10 border-t border-border pt-6 text-xs text-muted2">© {new Date().getFullYear()} AstroPages. Built for students and professionals everywhere.</p>
         </div>
       </footer>
     </div>

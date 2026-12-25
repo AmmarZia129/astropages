@@ -16,7 +16,7 @@ import { useApp } from "@/lib/store";
 import { Btn, Card, Field, Logo, inputCls, useToast } from "@/components/ui/ui";
 import ImageUpload from "@/components/shared/ImageUpload";
 import PortfolioView from "@/components/templates/PortfolioView";
-import { TEMPLATES, uid, type PortfolioData, type TemplateId } from "@/types";
+import { TEMPLATES, templateMeta, uid, type PortfolioData, type TemplateId } from "@/types";
 import { canUseTemplate, safeUrl, slugify, validateSlug } from "@/lib/utilities/logic";
 
 const STEPS = ["About you", "Your story", "Skills & education", "Project & links", "Pick a template"];
@@ -230,7 +230,7 @@ export default function OnboardingPage() {
   }
 
   const err = (key: string) =>
-    errors[key] ? <span className="block text-xs text-red-300 mt-1.5">{errors[key]}</span> : null;
+    errors[key] ? <span className="block text-xs text-red-600 dark:text-red-300 mt-1.5">{errors[key]}</span> : null;
   const pct = Math.round(((step + 1) / STEPS.length) * 100);
 
   return (
@@ -249,7 +249,7 @@ export default function OnboardingPage() {
             Step {step + 1} of {STEPS.length} · {STEPS[step]}
           </p>
           <div
-            className="mt-3 h-2 rounded-full bg-white/10 overflow-hidden"
+            className="mt-3 h-2 rounded-full bg-muted overflow-hidden"
             role="progressbar"
             aria-valuenow={pct}
             aria-valuemin={0}
@@ -281,7 +281,7 @@ export default function OnboardingPage() {
         </div>
 
         {demo && (
-          <div className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100" role="note">
+          <div className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300" role="note">
             <strong className="font-semibold">Demo mode:</strong> everything you enter is
             saved locally in this browser.
           </div>
@@ -333,10 +333,10 @@ export default function OnboardingPage() {
                 </Field>
               </div>
               <Field label="Your portfolio URL *" hint="Lowercase letters, numbers and hyphens. You can change this before publishing.">
-                <span className="flex items-center rounded-xl bg-ink/70 border border-white/10 focus-within:border-accent/70 focus-within:ring-2 focus-within:ring-accent/20 overflow-hidden">
+                <span className="flex items-center rounded-xl bg-ink/70 border border-border focus-within:border-accent/70 focus-within:ring-2 focus-within:ring-accent/20 overflow-hidden">
                   <span className="pl-3.5 text-sm text-muted2 shrink-0">/p/</span>
                   <input
-                    className="w-full bg-transparent px-1 py-2.5 text-sm text-mist placeholder:text-slate-500 outline-none"
+                    className="w-full bg-transparent px-1 py-2.5 text-sm text-mist placeholder:text-muted-foreground outline-none"
                     placeholder="your-name" value={draft.slug}
                     onChange={(e) => set("slug", e.target.value.toLowerCase())}
                     aria-invalid={!!errors.slug}
@@ -408,7 +408,7 @@ export default function OnboardingPage() {
                         <button
                           type="button" aria-label={`Remove ${s}`}
                           onClick={() => set("skills", draft.skills.filter((x) => x !== s))}
-                          className="grid place-items-center w-5 h-5 rounded-full hover:bg-white/15"
+                          className="grid place-items-center w-5 h-5 rounded-full hover:bg-muted"
                         >
                           <X size={12} />
                         </button>
@@ -422,14 +422,14 @@ export default function OnboardingPage() {
                   ).map((s) => (
                     <button
                       key={s} type="button" onClick={() => addSkill(s)}
-                      className="rounded-full border border-white/15 px-3 py-1 text-xs text-muted2 hover:border-accent/50 hover:text-mist transition"
+                      className="rounded-full border border-border px-3 py-1 text-xs text-muted2 hover:border-accent/50 hover:text-mist transition"
                     >
                       + {s}
                     </button>
                   ))}
                 </div>
               </div>
-              <div className="border-t border-white/10 pt-6 space-y-5">
+              <div className="border-t border-border pt-6 space-y-5">
                 <h2 className="font-display font-bold">Education <span className="text-muted2 font-normal text-sm">(optional — add more later)</span></h2>
                 <div className="grid sm:grid-cols-2 gap-5">
                   <Field label="Institution">
@@ -527,7 +527,7 @@ export default function OnboardingPage() {
                   </Field>
                 </div>
               </div>
-              <div className="border-t border-white/10 pt-6 space-y-5">
+              <div className="border-t border-border pt-6 space-y-5">
                 <h2 className="font-display font-bold">Social links <span className="text-muted2 font-normal text-sm">(optional)</span></h2>
                 <div className="grid sm:grid-cols-2 gap-5">
                   {(
@@ -581,7 +581,7 @@ export default function OnboardingPage() {
                       className={`text-left rounded-2xl border overflow-hidden transition ${
                         selected
                           ? "border-accent ring-2 ring-accent/30"
-                          : "border-white/10 hover:border-white/30"
+                          : "border-border hover:border-accent/50"
                       } ${locked ? "opacity-80" : ""}`}
                     >
                       <span className="relative block h-44 overflow-hidden bg-ink pointer-events-none">
@@ -602,7 +602,7 @@ export default function OnboardingPage() {
                       <span className="block p-4 bg-card/60">
                         <span className="flex items-center justify-between gap-2">
                           <span className="font-display font-bold text-sm">{t.name}</span>
-                          <span className={`text-[11px] font-bold uppercase tracking-wider ${t.plan === "pro" ? "text-violet-300" : "text-emerald-300"}`}>
+                          <span className={`text-[11px] font-bold uppercase tracking-wider ${t.plan === "pro" ? "text-violet-700 dark:text-violet-300" : "text-emerald-700 dark:text-emerald-300"}`}>
                             {t.plan}
                           </span>
                         </span>
@@ -623,19 +623,19 @@ export default function OnboardingPage() {
                   — you can finish setup now and switch later.
                 </p>
               )}
-              <div className="rounded-xl border border-white/10 bg-ink/60 px-4 py-3 text-sm text-muted2">
+              <div className="rounded-xl border border-border bg-ink/60 px-4 py-3 text-sm text-muted2">
                 Ready to go live at{" "}
                 <strong className="text-mist">/p/{draft.slug || slugify(draft.name) || "your-name"}</strong>{" "}
                 with the{" "}
                 <strong className="text-mist">
-                  {TEMPLATES.find((t) => t.id === draft.template)?.name}
+                  {templateMeta(draft.template).name}
                 </strong>{" "}
                 template. Next stop: the editor, then Publish.
               </div>
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-3 mt-8 pt-6 border-t border-white/10">
+          <div className="flex flex-wrap items-center gap-3 mt-8 pt-6 border-t border-border">
             {step > 0 ? (
               <Btn variant="ghost" onClick={() => { setErrors({}); setStep(step - 1); }}>
                 <ArrowLeft size={15} /> Back

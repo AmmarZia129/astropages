@@ -5,6 +5,7 @@ import { Crown, LogOut, ShieldAlert, FlaskConical, Save } from "lucide-react";
 import Shell from "@/components/dashboard/Shell";
 import { Btn, Card, Field, inputCls, useToast } from "@/components/ui/ui";
 import { useApp } from "@/lib/store";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 
 const fmt = (iso: string | null) => {
   if (!iso) return null;
@@ -59,8 +60,8 @@ export default function SettingsPage() {
               <dt className="text-muted2 text-xs uppercase tracking-wider font-semibold">Plan</dt>
               <dd className="mt-0.5">
                 {plan === "pro"
-                  ? <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 text-amber-300 px-3 py-1 text-xs font-bold"><Crown size={13} />Pro</span>
-                  : <span className="inline-flex items-center rounded-full bg-white/10 text-muted2 px-3 py-1 text-xs font-bold">Free</span>}
+                  ? <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 text-amber-700 dark:text-amber-300 px-3 py-1 text-xs font-bold"><Crown size={13} />Pro</span>
+                  : <span className="inline-flex items-center rounded-full bg-muted text-muted2 px-3 py-1 text-xs font-bold">Free</span>}
               </dd>
             </div>
             <div>
@@ -80,6 +81,14 @@ export default function SettingsPage() {
         </Card>
 
         <Card className="p-5 space-y-4">
+          <div>
+            <h3 className="font-display font-bold">Appearance</h3>
+            <p className="text-sm text-muted2 mt-0.5">Theme for the AstroPages app. Your published portfolio keeps its own appearance, set in Appearance.</p>
+          </div>
+          <ThemeToggle />
+        </Card>
+
+        <Card className="p-5 space-y-4">
           <h3 className="font-display font-bold">Display name</h3>
           <Field label="Name shown on your portfolio" hint="This is the name in your portfolio hero and page title.">
             <input className={inputCls} value={name} maxLength={80}
@@ -87,7 +96,7 @@ export default function SettingsPage() {
               onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); saveName(); } }}
               placeholder="Your name" />
           </Field>
-          {!nameValid && name.length > 0 && <p className="text-sm text-red-400">Name must be between 2 and 80 characters.</p>}
+          {!nameValid && name.length > 0 && <p className="text-sm text-red-600 dark:text-red-300">Name must be between 2 and 80 characters.</p>}
           <Btn onClick={saveName} disabled={!nameValid || !nameDirty}><Save size={15} />Save name</Btn>
         </Card>
 
@@ -98,11 +107,11 @@ export default function SettingsPage() {
               This deployment has no Supabase backend configured, so accounts and data live only in this browser.
               Use this labelled toggle to preview Free vs Pro behaviour — it is not a real subscription and no payment is involved.
             </p>
-            <div className="inline-flex rounded-xl border border-white/10 overflow-hidden mt-4" role="group" aria-label="Demo plan">
+            <div className="inline-flex rounded-xl border border-border overflow-hidden mt-4" role="group" aria-label="Demo plan">
               {(["free", "pro"] as const).map((p) => (
                 <button key={p} type="button" aria-pressed={plan === p}
                   onClick={() => { setDemoPlan(p); toast(`Demo plan set to ${p === "pro" ? "Pro" : "Free"}.`); }}
-                  className={`px-4 py-2 text-sm font-medium capitalize ${plan === p ? "bg-accent/20 text-accent" : "text-muted2 hover:bg-white/5"}`}>
+                  className={`px-4 py-2 text-sm font-medium capitalize ${plan === p ? "bg-accent/20 text-accent" : "text-muted2 hover:bg-muted"}`}>
                   {p}
                 </button>
               ))}
@@ -119,7 +128,7 @@ export default function SettingsPage() {
         </Card>
 
         <Card className="p-5 border-red-500/30">
-          <h3 className="font-display font-bold text-red-300 inline-flex items-center gap-2"><ShieldAlert size={17} />Danger zone</h3>
+          <h3 className="font-display font-bold text-red-600 dark:text-red-300 inline-flex items-center gap-2"><ShieldAlert size={17} />Danger zone</h3>
           <p className="text-sm text-muted2 mt-2 leading-relaxed">
             Account deletion is not self-service yet, so this button is disabled rather than pretending to work.
             {demo
@@ -127,7 +136,7 @@ export default function SettingsPage() {
               : " Deleting an account requires an administrator using the Supabase Auth admin API (it must remove your auth user, profile, portfolio and published page together). Contact the AstroPages admin to request deletion."}
           </p>
           <button type="button" disabled aria-disabled="true"
-            className="mt-4 rounded-xl px-5 py-2.5 text-sm font-semibold bg-red-500/20 text-red-300/60 cursor-not-allowed">
+            className="mt-4 rounded-xl px-5 py-2.5 text-sm font-semibold bg-red-500/20 text-red-600 dark:text-red-300/60 cursor-not-allowed">
             Delete account (admin only)
           </button>
         </Card>

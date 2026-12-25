@@ -1,5 +1,85 @@
 @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&family=Playfair+Display:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap");
 @tailwind base;@tailwind components;@tailwind utilities;
-html{scroll-behavior:smooth}body{background:#080D18;color:#F1F5F9;font-family:Inter,system-ui,sans-serif}
-::selection{background:rgba(57,213,255,.35)}
-input,textarea,select{color-scheme:dark}
+
+/* Semantic design tokens (RGB triplets so Tailwind alpha modifiers work).
+   Light: clean off-white, white cards, charcoal text, violet/blue accent.
+   Dark: deep charcoal (not pure black), lighter cards, soft white text. */
+:root{
+  --background:247 247 250;
+  --foreground:28 30 38;
+  --card:255 255 255;
+  --card-foreground:28 30 38;
+  --surface:241 242 247;
+  --muted:238 239 245;
+  --muted-foreground:88 94 112;
+  --border:224 226 235;
+  --primary:109 40 217;
+  --primary-foreground:255 255 255;
+  --secondary:237 233 254;
+  --secondary-foreground:76 29 149;
+  --accent:14 116 144;
+  --accent-foreground:255 255 255;
+  --violet:124 58 237;
+  --destructive:220 38 38;
+  --destructive-foreground:255 255 255;
+  --ring:109 40 217;
+  color-scheme:light;
+}
+.dark{
+  --background:13 15 22;
+  --foreground:241 245 249;
+  --card:23 27 38;
+  --card-foreground:241 245 249;
+  --surface:17 21 31;
+  --muted:30 35 48;
+  --muted-foreground:148 163 184;
+  --border:44 51 68;
+  --primary:139 92 246;
+  --primary-foreground:255 255 255;
+  --secondary:35 30 58;
+  --secondary-foreground:221 214 254;
+  --accent:57 213 255;
+  --accent-foreground:8 13 24;
+  --violet:139 92 246;
+  --destructive:248 113 113;
+  --destructive-foreground:24 8 8;
+  --ring:57 213 255;
+  color-scheme:dark;
+}
+html{scroll-behavior:smooth}
+body{background:rgb(var(--background));color:rgb(var(--foreground));font-family:Inter,system-ui,sans-serif}
+::selection{background:rgb(var(--accent)/.35)}
+input,textarea,select{color-scheme:inherit}
+/* Smooth, subtle theme transition (next-themes toggles .dark on <html>).
+   Portfolio roots (.pf-root) are excluded: published portfolios keep their
+   own independent theme and must not shift with the app theme. */
+body,body *:not(.pf-root):not(.pf-root *){
+  transition-property:background-color,border-color,color,fill,stroke;
+  transition-duration:.22s;transition-timing-function:ease;
+}
+:focus-visible{outline:2px solid rgb(var(--ring));outline-offset:2px;border-radius:4px}
+
+/* Portfolio-template decorative animation (independent of app theme). */
+@keyframes pf-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.pf-caret{display:inline-block;width:.55em;height:1.05em;vertical-align:text-bottom;background:currentColor;animation:pf-blink 1.05s step-end infinite}
+@keyframes pf-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.pf-float{animation:pf-float 6s ease-in-out infinite}
+@keyframes pf-twinkle{0%,100%{opacity:.35}50%{opacity:.9}}
+.pf-stars{animation:pf-twinkle 5s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+  .pf-float,.pf-stars,.pf-caret{animation:none!important}
+}
+@media print{
+  .pf-no-print{display:none!important}
+  body{background:#fff!important}
+}
+/* Glass Studio: frosted cards with an opaque fallback where backdrop
+   filtering is unavailable (low-end devices / older browsers). */
+.pf-glass{background:rgba(255,255,255,.82)}
+.dark .pf-glass{background:rgba(20,24,38,.82)}
+@supports ((backdrop-filter:blur(12px)) or (-webkit-backdrop-filter:blur(12px))){
+  .pf-glass{background:rgba(255,255,255,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+  .pf-glass-dark{background:rgba(255,255,255,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+}

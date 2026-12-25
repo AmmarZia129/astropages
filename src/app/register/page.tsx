@@ -34,8 +34,8 @@ function Showcase() {
           ))}
         </ul>
       </div>
-      <div className="relative mt-10 rounded-2xl border border-white/15 bg-ink shadow-glow overflow-hidden">
-        <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-white/10">
+      <div className="relative mt-10 rounded-2xl border border-border bg-ink shadow-glow overflow-hidden">
+        <div className="flex items-center gap-1.5 px-4 py-2.5 border-b border-border">
           <span className="w-2.5 h-2.5 rounded-full bg-red-400/80" />
           <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
@@ -43,7 +43,7 @@ function Showcase() {
         </div>
         <div className="relative h-[280px] overflow-hidden pointer-events-none">
           <div className="absolute left-0 top-0 w-[1000px] origin-top-left scale-[0.46]">
-            <PortfolioView d={{ ...SAMPLE, template: "bento" }} branding={false} />
+            <PortfolioView d={{ ...SAMPLE, template: "bento-grid" }} branding={false} />
           </div>
           <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-ink to-transparent" />
         </div>
@@ -57,7 +57,7 @@ function Showcase() {
 }
 
 export default function RegisterPage() {
-  const { demo, ready, user, signUp } = useApp();
+  const { demo, ready, user, signUp, settings } = useApp();
   const router = useRouter();
   const toast = useToast();
   const [name, setName] = useState("");
@@ -88,6 +88,7 @@ export default function RegisterPage() {
       return;
     }
     setErrors({});
+    if (!settings.platform.registration_enabled) { setFormError("Registrations are currently closed."); return; }
     setLoading(true);
     justRegistered.current = true;
     const err = await signUp(parsed.data.email, parsed.data.password, parsed.data.name);
@@ -112,6 +113,11 @@ export default function RegisterPage() {
         <div className="flex-1 grid place-items-center py-12">
           <div className="w-full max-w-md">
             <h1 className="font-display text-3xl font-extrabold">Create your account</h1>
+            {!settings.platform.registration_enabled && (
+              <div role="alert" className="mt-4 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300">
+                Registrations are currently closed. Existing users can still sign in.
+              </div>
+            )}
             <p className="text-muted2 mt-2 text-sm leading-relaxed">
               Already have one?{" "}
               <Link href="/login" className="text-accent font-semibold hover:underline">
@@ -120,14 +126,14 @@ export default function RegisterPage() {
             </p>
 
             {demo && (
-              <div className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-100" role="note">
+              <div className="mt-6 rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-3 text-sm text-amber-700 dark:text-amber-300" role="note">
                 <strong className="font-semibold">Demo mode:</strong> any email + 8+ char
                 password signs you in locally. Your account and portfolio live only in
                 this browser.
               </div>
             )}
             {formError && (
-              <div className="mt-6 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-950/60 px-4 py-3 text-sm text-red-100" role="alert">
+              <div className="mt-6 flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-50 dark:bg-red-50 dark:bg-red-950/60 px-4 py-3 text-sm text-red-800 dark:text-red-100" role="alert">
                 <TriangleAlert size={16} className="mt-0.5 shrink-0" /> {formError}
               </div>
             )}
@@ -143,7 +149,7 @@ export default function RegisterPage() {
                   className={inputCls}
                   aria-invalid={!!errors.name}
                 />
-                {errors.name && <span className="block text-xs text-red-300 mt-1.5">{errors.name}</span>}
+                {errors.name && <span className="block text-xs text-red-600 dark:text-red-300 mt-1.5">{errors.name}</span>}
               </Field>
               <Field label="Email">
                 <input
@@ -155,7 +161,7 @@ export default function RegisterPage() {
                   className={inputCls}
                   aria-invalid={!!errors.email}
                 />
-                {errors.email && <span className="block text-xs text-red-300 mt-1.5">{errors.email}</span>}
+                {errors.email && <span className="block text-xs text-red-600 dark:text-red-300 mt-1.5">{errors.email}</span>}
               </Field>
               <Field label="Password" hint="At least 8 characters.">
                 <span className="relative block">
@@ -177,7 +183,7 @@ export default function RegisterPage() {
                     {showPw ? <EyeOff size={17} /> : <Eye size={17} />}
                   </button>
                 </span>
-                {errors.password && <span className="block text-xs text-red-300 mt-1.5">{errors.password}</span>}
+                {errors.password && <span className="block text-xs text-red-600 dark:text-red-300 mt-1.5">{errors.password}</span>}
               </Field>
               <Btn type="submit" disabled={loading} className="w-full py-3">
                 {loading ? <Loader2 size={17} className="animate-spin" /> : null}

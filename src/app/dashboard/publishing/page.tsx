@@ -80,10 +80,10 @@ export default function PublishingPage() {
         <Card className="p-5">
           <div className="flex flex-wrap items-center gap-3">
             {data.published
-              ? <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 text-emerald-300 px-3 py-1.5 text-xs font-bold"><CheckCircle2 size={14} />Published</span>
-              : <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 text-muted2 px-3 py-1.5 text-xs font-bold"><EyeOff size={14} />Not published</span>}
+              ? <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 text-emerald-700 dark:text-emerald-300 px-3 py-1.5 text-xs font-bold"><CheckCircle2 size={14} />Published</span>
+              : <span className="inline-flex items-center gap-1.5 rounded-full bg-muted text-muted2 px-3 py-1.5 text-xs font-bold"><EyeOff size={14} />Not published</span>}
             {hasUnpublishedChanges && (
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 text-amber-300 px-3 py-1.5 text-xs font-bold">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-400/15 text-amber-700 dark:text-amber-300 px-3 py-1.5 text-xs font-bold">
                 <FilePenLine size={14} />Draft has unpublished changes
               </span>
             )}
@@ -104,7 +104,7 @@ export default function PublishingPage() {
           <Field label="Public URL slug"
             hint="Lowercase letters, numbers and hyphens. Availability is checked when you publish — if someone else already uses this slug, publishing will tell you.">
             <span className="flex items-stretch">
-              <span className="hidden sm:inline-flex items-center rounded-l-xl border border-r-0 border-white/10 bg-white/5 px-3 text-sm text-muted2 whitespace-nowrap">{origin ? `${origin.replace(/^https?:\/\//, "")}/p/` : "/p/"}</span>
+              <span className="hidden sm:inline-flex items-center rounded-l-xl border border-r-0 border-border bg-muted/60 px-3 text-sm text-muted2 whitespace-nowrap">{origin ? `${origin.replace(/^https?:\/\//, "")}/p/` : "/p/"}</span>
               <input className={`${inputCls} sm:rounded-l-none`} value={slugInput} maxLength={60}
                 onChange={(e) => onSlugChange(e.target.value)}
                 onBlur={() => setSlugInput(slug)}
@@ -112,10 +112,10 @@ export default function PublishingPage() {
             </span>
           </Field>
           {!check.ok
-            ? <p className="text-sm text-red-400">{check.error}</p>
+            ? <p className="text-sm text-red-600 dark:text-red-300">{check.error}</p>
             : slug !== slugInput
               ? <p className="text-sm text-muted2">Your URL will be <span className="text-accent font-medium">{publicUrl}</span></p>
-              : <p className="text-sm text-emerald-300">Slug looks valid. Uniqueness is confirmed on publish.</p>}
+              : <p className="text-sm text-emerald-700 dark:text-emerald-300">Slug looks valid. Uniqueness is confirmed on publish.</p>}
 
           <div className="flex flex-wrap gap-3 pt-1">
             <Btn onClick={onPublish} disabled={busy !== null || !check.ok}>
@@ -128,16 +128,16 @@ export default function PublishingPage() {
             )}
           </div>
 
-          <div className="rounded-xl border border-white/10 bg-ink/60 px-4 py-3 flex flex-wrap items-center gap-3">
+          <div className="rounded-xl border border-border bg-ink/60 px-4 py-3 flex flex-wrap items-center gap-3">
             <Globe size={16} className="text-accent shrink-0" />
             <span className="text-sm text-mist break-all flex-1 min-w-[200px]">{publicUrl}</span>
             <button type="button" onClick={copyUrl} disabled={!check.ok}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-muted2 hover:bg-white/5 hover:text-mist disabled:opacity-40">
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted2 hover:bg-muted hover:text-mist disabled:opacity-40">
               <Copy size={13} />Copy
             </button>
             {data.published && check.ok ? (
               <a href={publicPath} target="_blank" rel="noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-lg border border-white/10 px-3 py-1.5 text-xs font-medium text-muted2 hover:bg-white/5 hover:text-mist">
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted2 hover:bg-muted hover:text-mist">
                 <ExternalLink size={13} />Open live page
               </a>
             ) : (
@@ -153,11 +153,11 @@ export default function PublishingPage() {
             <p className="text-sm text-muted2 mt-0.5">Generated automatically from your name, title, intro and photo.</p>
           </div>
           <div className="rounded-xl bg-white p-4">
-            <p className="text-xs text-slate-500 truncate">{publicUrl}</p>
+            <p className="text-xs text-muted-foreground truncate">{publicUrl}</p>
             <p className="text-lg text-[#1a0dab] leading-snug mt-0.5 truncate">{seoTitle}</p>
-            <p className="text-sm text-slate-600 mt-0.5 line-clamp-2">{seoDesc}</p>
+            <p className="text-sm text-muted-foreground mt-0.5 line-clamp-2">{seoDesc}</p>
           </div>
-          <div className="rounded-xl border border-white/10 overflow-hidden">
+          <div className="rounded-xl border border-border overflow-hidden">
             {data.photo
               ? <img src={data.photo} alt="Open Graph preview" className="w-full h-44 object-cover" />
               : <div className="w-full h-44 grid place-items-center bg-gradient-to-br from-accent/30 to-violet2/40">

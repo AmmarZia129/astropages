@@ -19,7 +19,7 @@ import Shell from "@/components/dashboard/Shell";
 import PortfolioView from "@/components/templates/PortfolioView";
 import { Btn, Card, useToast } from "@/components/ui/ui";
 import { useApp } from "@/lib/store";
-import { TEMPLATES } from "@/types";
+import { templateMeta } from "@/types";
 import { completion } from "@/lib/utilities/logic";
 
 function Ring({ pct }: { pct: number }) {
@@ -59,7 +59,7 @@ export default function DashboardPage() {
   useEffect(() => setOrigin(window.location.origin), []);
 
   const pct = completion(data);
-  const template = TEMPLATES.find((t) => t.id === data.template);
+  const template = templateMeta(data.template);
   const publicUrl = data.slug ? `${origin}/p/${data.slug}` : "";
   const updated = data.updatedAt
     ? new Date(data.updatedAt).toLocaleString(undefined, {
@@ -149,7 +149,7 @@ export default function DashboardPage() {
               <p className="mt-2">
                 <span
                   className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${
-                    data.published ? "bg-emerald-400/15 text-emerald-300" : "bg-amber-400/15 text-amber-200"
+                    data.published ? "bg-emerald-400/15 text-emerald-700 dark:text-emerald-300" : "bg-amber-400/15 text-amber-700 dark:text-amber-300"
                   }`}
                 >
                   <span className={`w-2 h-2 rounded-full ${data.published ? "bg-emerald-400" : "bg-amber-400"}`} />
@@ -166,7 +166,7 @@ export default function DashboardPage() {
               <p className="text-xs font-semibold uppercase tracking-wider text-muted2">Template</p>
               <p className="font-display font-bold mt-2 leading-snug">{template?.name || data.template}</p>
               <p className="text-xs text-muted2 mt-1.5">
-                <span className={`font-bold uppercase tracking-wider ${template?.plan === "pro" ? "text-violet-300" : "text-emerald-300"}`}>
+                <span className={`font-bold uppercase tracking-wider ${template?.plan === "pro" ? "text-violet-700 dark:text-violet-300" : "text-emerald-700 dark:text-emerald-300"}`}>
                   {template?.plan}
                 </span>{" "}
                 · your plan: <span className="uppercase font-semibold text-mist">{plan}</span>
@@ -208,7 +208,7 @@ export default function DashboardPage() {
                       : "Let's build your portfolio"}
                 </h2>
                 <div
-                  className="mt-3 h-2.5 rounded-full bg-white/10 overflow-hidden"
+                  className="mt-3 h-2.5 rounded-full bg-muted overflow-hidden"
                   role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}
                   aria-label="Portfolio completion"
                 >
@@ -225,11 +225,11 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            <div className="mt-6 border-t border-white/10 pt-5">
+            <div className="mt-6 border-t border-border pt-5">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted2">Public URL</p>
               {data.slug ? (
                 <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <code className="flex-1 min-w-52 truncate rounded-xl bg-ink/70 border border-white/10 px-3.5 py-2.5 text-sm text-accent">
+                  <code className="flex-1 min-w-52 truncate rounded-xl bg-ink/70 border border-border px-3.5 py-2.5 text-sm text-accent">
                     {publicUrl || `/p/${data.slug}`}
                   </code>
                   <Btn variant="ghost" onClick={() => void copyUrl()}>
@@ -238,7 +238,7 @@ export default function DashboardPage() {
                   {data.published ? (
                     <a
                       href={`/p/${data.slug}`} target="_blank" rel="noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-mist hover:bg-white/5 transition"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-mist hover:bg-muted transition"
                     >
                       Visit <ExternalLink size={14} />
                     </a>
@@ -289,7 +289,7 @@ export default function DashboardPage() {
                     ) : (
                       <Link
                         href={c.href}
-                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-white/5 transition group"
+                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted transition group"
                       >
                         <Circle size={18} className="text-muted2 shrink-0 group-hover:text-accent" />
                         <span className="flex-1">{c.label}</span>
@@ -329,11 +329,11 @@ export default function DashboardPage() {
         {/* Live preview */}
         <div className="min-w-0">
           <Card className="overflow-hidden xl:sticky xl:top-24">
-            <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-white/10">
+            <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-border">
               <p className="font-display font-bold text-sm">Live preview</p>
               <span
                 className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${
-                  data.published ? "bg-emerald-400/15 text-emerald-300" : "bg-amber-400/15 text-amber-200"
+                  data.published ? "bg-emerald-400/15 text-emerald-700 dark:text-emerald-300" : "bg-amber-400/15 text-amber-700 dark:text-amber-300"
                 }`}
               >
                 {data.published ? "Published" : "Draft"}
@@ -345,14 +345,14 @@ export default function DashboardPage() {
               </div>
               <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-card to-transparent" />
             </div>
-            <div className="flex flex-wrap gap-3 px-5 py-4 border-t border-white/10">
+            <div className="flex flex-wrap gap-3 px-5 py-4 border-t border-border">
               <Btn href="/dashboard/editor" className="flex-1">
                 <PenLine size={15} /> Edit
               </Btn>
               {data.published && data.slug ? (
                 <a
                   href={`/p/${data.slug}`} target="_blank" rel="noreferrer"
-                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-mist hover:bg-white/5 transition"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-mist hover:bg-muted transition"
                 >
                   View live <ExternalLink size={14} />
                 </a>

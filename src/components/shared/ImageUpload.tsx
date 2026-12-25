@@ -84,14 +84,14 @@ export default function ImageUpload({
           <img
             src={value}
             alt={`${label} preview`}
-            className="w-20 h-20 rounded-2xl object-cover border border-white/15 shrink-0"
+            className="w-20 h-20 rounded-2xl object-cover border border-border shrink-0"
           />
         ) : (
           <button
             type="button"
             onClick={pick}
             disabled={busy}
-            className="w-20 h-20 rounded-2xl border border-dashed border-white/25 bg-ink/60 grid place-items-center text-muted2 hover:border-accent/60 hover:text-accent transition shrink-0 disabled:opacity-50"
+            className="w-20 h-20 rounded-2xl border border-dashed border-border bg-ink/60 grid place-items-center text-muted2 hover:border-accent/60 hover:text-accent transition shrink-0 disabled:opacity-50"
             aria-label={`Upload ${label}`}
           >
             {busy ? <Loader2 size={22} className="animate-spin" /> : <ImagePlus size={22} />}
@@ -103,7 +103,7 @@ export default function ImageUpload({
               type="button"
               onClick={pick}
               disabled={busy}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 px-3 py-1.5 text-xs font-semibold text-mist hover:bg-white/5 transition disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-semibold text-mist hover:bg-muted transition disabled:opacity-50"
             >
               {busy ? (
                 <Loader2 size={13} className="animate-spin" />
@@ -122,7 +122,7 @@ export default function ImageUpload({
                   onChange("");
                 }}
                 disabled={busy}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-1.5 text-xs font-semibold text-red-300 hover:bg-red-500/10 transition disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/30 px-3 py-1.5 text-xs font-semibold text-red-600 dark:text-red-300 hover:bg-red-500/10 transition disabled:opacity-50"
               >
                 <Trash2 size={13} /> Delete
               </button>
@@ -135,7 +135,7 @@ export default function ImageUpload({
         </div>
       </div>
       {error && (
-        <p className="flex items-start gap-1.5 text-xs text-red-300 mt-2" role="alert">
+        <p className="flex items-start gap-1.5 text-xs text-red-600 dark:text-red-300 mt-2" role="alert">
           <TriangleAlert size={13} className="mt-0.5 shrink-0" /> {error}
         </p>
       )}

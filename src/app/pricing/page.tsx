@@ -4,11 +4,12 @@ import Link from "next/link";
 import { ArrowRight, Check, ChevronDown, Crown, Minus } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { Btn, Card, Logo } from "@/components/ui/ui";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 
 function Nav() {
   const { demo, user } = useApp();
   return (
-    <header className="sticky top-0 z-50 border-b border-white/10 bg-ink/85 backdrop-blur">
+    <header className="sticky top-0 z-50 border-b border-border bg-ink/85 backdrop-blur">
       <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-3.5">
         <Logo />
         <nav className="hidden items-center gap-8 text-sm font-medium text-muted2 md:flex" aria-label="Primary">
@@ -17,8 +18,9 @@ function Nav() {
           <Link href="/pricing" className="text-mist">Pricing</Link>
         </nav>
         <div className="flex items-center gap-2.5">
+          <ThemeToggle compact/>
           {demo && (
-            <span className="hidden rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold text-amber-200 lg:inline-block">
+            <span className="hidden rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 lg:inline-block">
               Demo mode — connect Supabase for real accounts
             </span>
           )}
@@ -38,11 +40,9 @@ function Nav() {
 
 type Cell = boolean | string;
 const ROWS: { label: string; free: Cell; pro: Cell }[] = [
-  { label: "Price", free: "PKR 0 forever", pro: "PKR 1,000 / month" },
-  { label: "Cyber Professional template", free: true, pro: true },
-  { label: "Minimal Professional template", free: true, pro: true },
-  { label: "Developer Bento template", free: false, pro: true },
-  { label: "Executive template", free: false, pro: true },
+  { label: "Price", free: "PKR 0 forever", pro: "__PRO_PRICE__" },
+  { label: "5 free templates (Astro Minimal, Developer Terminal, Cyber Neon, Student Launch, Cosmic Motion)", free: true, pro: true },
+  { label: "7 premium templates (Bento Grid, Creative Studio, Corporate Executive, Glass Studio, Editorial Magazine, Photography Gallery, Freelancer Pro)", free: false, pro: true },
   { label: "No-code editor with real-time preview", free: true, pro: true },
   { label: "Publish to a public AstroPages link", free: true, pro: true },
   { label: "Skills, education, experience & projects", free: true, pro: true },
@@ -56,8 +56,8 @@ const ROWS: { label: string; free: Cell; pro: Cell }[] = [
 ];
 
 function CellValue({ v, pro = false }: { v: Cell; pro?: boolean }) {
-  if (v === true) return <Check size={18} className={`mx-auto ${pro ? "text-violet-300" : "text-accent"}`} aria-label="Included" />;
-  if (v === false) return <Minus size={18} className="mx-auto text-slate-600" aria-label="Not included" />;
+  if (v === true) return <Check size={18} className={`mx-auto ${pro ? "text-violet-700 dark:text-violet-300" : "text-accent"}`} aria-label="Included" />;
+  if (v === false) return <Minus size={18} className="mx-auto text-muted-foreground" aria-label="Not included" />;
   return <span className="text-sm text-muted2">{v}</span>;
 }
 
@@ -91,7 +91,7 @@ function Faq() {
 }
 
 export default function PricingPage() {
-  const { user, plan } = useApp();
+  const { user, plan, settings } = useApp();
   const proHref = user ? "/dashboard/upgrade" : "/register";
   const freeHref = user ? "/dashboard/editor" : "/register";
 
@@ -109,7 +109,7 @@ export default function PricingPage() {
               branding-free page — nothing about your content or link changes.
             </p>
             {user && (
-              <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-4 py-1.5 text-sm text-muted2">
+              <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-border bg-muted/60 px-4 py-1.5 text-sm text-muted2">
                 <Check size={15} className="text-accent" />
                 You are currently on the <strong className="capitalize text-mist">{plan}</strong> plan
               </p>
@@ -134,14 +134,14 @@ export default function PricingPage() {
               <div className="flex h-full flex-col rounded-[15px] bg-card p-8">
                 <div className="flex items-center justify-between">
                   <h2 className="font-display text-xl font-bold">Pro</h2>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-violet2/25 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-violet-200">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-violet2/25 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300">
                     <Crown size={12} /> Premium
                   </span>
                 </div>
-                <p className="mt-4 font-display text-5xl font-extrabold">PKR 1,000<span className="text-lg font-semibold text-muted2">/month</span></p>
+                <p className="mt-4 font-display text-5xl font-extrabold">PKR {settings.plans.pro_price_pkr.toLocaleString()}<span className="text-lg font-semibold text-muted2">/month</span></p>
                 <p className="mt-1.5 text-sm text-muted2">billed monthly · cancel anytime</p>
                 <p className="mt-5 flex-1 text-sm leading-relaxed text-muted2">
-                  The Developer Bento and Executive templates, no AstroPages branding on your page,
+                  All 7 premium templates, no AstroPages branding on your page,
                   and priority access to new templates as they launch.
                 </p>
                 {user && plan === "pro" ? (
@@ -159,18 +159,18 @@ export default function PricingPage() {
             <Card className="mt-8 overflow-x-auto">
               <table className="w-full min-w-[560px] text-left">
                 <thead>
-                  <tr className="border-b border-white/10 bg-white/[.03]">
+                  <tr className="border-b border-border bg-muted/50">
                     <th scope="col" className="px-6 py-4 font-display text-sm font-bold text-muted2">Feature</th>
                     <th scope="col" className="w-40 px-6 py-4 text-center font-display text-sm font-bold">Free</th>
-                    <th scope="col" className="w-40 px-6 py-4 text-center font-display text-sm font-bold text-violet-200">Pro</th>
+                    <th scope="col" className="w-40 px-6 py-4 text-center font-display text-sm font-bold text-violet-700 dark:text-violet-300">Pro</th>
                   </tr>
                 </thead>
                 <tbody>
                   {ROWS.map((r, i) => (
-                    <tr key={r.label} className={i % 2 ? "bg-white/[.02]" : ""}>
+                    <tr key={r.label} className={i % 2 ? "bg-muted/30" : ""}>
                       <th scope="row" className="px-6 py-3.5 text-sm font-medium text-mist">{r.label}</th>
                       <td className="px-6 py-3.5 text-center"><CellValue v={r.free} /></td>
-                      <td className="px-6 py-3.5 text-center"><CellValue v={r.pro} pro /></td>
+                      <td className="px-6 py-3.5 text-center"><CellValue v={r.pro==="__PRO_PRICE__"?`PKR ${settings.plans.pro_price_pkr.toLocaleString()} / month`:r.pro} pro /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -189,7 +189,7 @@ export default function PricingPage() {
           </div>
         </div>
       </main>
-      <footer className="border-t border-white/10 bg-surface/60">
+      <footer className="border-t border-border bg-surface/60">
         <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-6 px-5 py-10 md:flex-row md:items-center">
           <div>
             <Logo />

@@ -1,7 +1,10 @@
 "use client";
 import React,{createContext,useCallback,useContext,useEffect,useRef,useState} from "react";
-import type {Plan,PortfolioData} from "@/types";
-import {SAMPLE,emptyPortfolio} from "@/types";
+import type {Plan,PortfolioData,ThemePreference} from "@/types";
+import {SAMPLE,emptyPortfolio,normalizePortfolio,TEMPLATES,resolveTemplateId} from "@/types";
+import {useTheme} from "next-themes";
+import {demoForTemplate} from "@/lib/personas";
+import {DEFAULT_FLAGS,DEFAULT_SETTINGS,mergeSettings,type FeatureFlagKey,type PlatformSettings} from "@/lib/platform";
 import {browserClient,supabaseConfigured} from "@/lib/supabase/client";
 import {makeSnapshot,type Snapshot} from "@/lib/utilities/logic";
 export interface AppUser{id:string;email:string;name:string}
@@ -13,6 +16,9 @@ interface Ctx{
  publish:()=>Promise<string|null>;unpublish:()=>Promise<void>;getPublic:(slug:string)=>Promise<Snapshot|null>;
  submitUpgrade:(method:string,note:string)=>Promise<string|null>;myRequest:UpgradeReq|null;
  setDemoPlan:(p:Plan)=>void;onboarded:boolean;setOnboarded:(b:boolean)=>void;
+ themePreference:ThemePreference;saveThemePreference:(t:ThemePreference)=>Promise<void>;
+ status:"active"|"suspended";settings:PlatformSettings;flags:Record<FeatureFlagKey,boolean>;
+ refreshPlatform:()=>Promise<void>;
 }
 const C=createContext<Ctx>(null as any);
 export const useApp=()=>useContext(C);
@@ -21,6 +27,11 @@ const read=(k:string,f:any)=>{try{const v=localStorage.getItem(k);return v?JSON.
 const write=(k:string,v:any)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 export function AppProvider({children}:{children:React.ReactNode}){
  const demo=!supabaseConfigured;
+ const {setTheme}=useTheme();
+ const [themePreference,setThemePreference]=useState<ThemePreference>("system");
+ const [status,setStatus]=useState<"active"|"suspended">("active");
+ const [settings,setSettings]=useState<PlatformSettings>(DEFAULT_SETTINGS);
+ const [flags,setFlags]=useState<Record<FeatureFlagKey,boolean>>(DEFAULT_FLAGS);
  const [ready,setReady]=useState(false);const [user,setUser]=useState<AppUser|null>(null);
  const [plan,setPlan]=useState<Plan>("free");const [role,setRole]=useState<"user"|"admin">("user");
  const [proExpires,setProExpires]=useState<string|null>(null);
@@ -37,10 +48,45 @@ export function AppProvider({children}:{children:React.ReactNode}){
  },[demo]);
  const setData=useCallback((d:PortfolioData)=>{const nd={...d,updatedAt:new Date().toISOString()};setDataState(nd);setSaveState("Unsaved changes");clearTimeout(timer.current);timer.current=setTimeout(()=>persist(nd),900)},[persist]);
  const saveNow=useCallback(async()=>{clearTimeout(timer.current);await persist(dataRef.current)},[persist]);
+ const applyBranding=useCallback((merged:PlatformSettings)=>{
+   try{
+     const hex=merged.branding.accent;
+     if(/^#[0-9a-fA-F]{6}$/.test(hex)){
+       const n=parseInt(hex.slice(1),16);
+       document.documentElement.style.setProperty("--accent",`${n>>16&255} ${n>>8&255} ${n&255}`);
+     }
+     if(merged.branding.favicon_url){
+       let link=document.querySelector<HTMLLinkElement>("link[rel='icon']");
+       if(!link){link=document.createElement("link");link.rel="icon";document.head.appendChild(link)}
+       link.href=merged.branding.favicon_url;
+     }
+     if(!localStorage.getItem("astropages:theme")&&merged.platform.default_theme!=="system")
+       setTheme(merged.platform.default_theme);
+   }catch{}
+ },[setTheme]);
+ const refreshPlatform=useCallback(async()=>{
+   if(demo){
+     try{
+       const raw=localStorage.getItem("astropages:platform-settings");
+       if(raw){const merged=mergeSettings(Object.entries(JSON.parse(raw)).map(([key,value])=>({key,value})));setSettings(merged);applyBranding(merged)}
+       const fr=localStorage.getItem("astropages:feature-flags");
+       if(fr)setFlags({...DEFAULT_FLAGS,...JSON.parse(fr)});
+     }catch{}
+     return;
+   }
+   const sb=browserClient();if(!sb)return;
+   const [{data:rows},{data:flagRows}]=await Promise.all([
+     sb.from("platform_settings").select("key,value"),
+     sb.from("feature_flags").select("key,enabled"),
+   ]);
+   if(rows){const merged=mergeSettings(rows as any);setSettings(merged);applyBranding(merged)}
+   if(flagRows)setFlags({...DEFAULT_FLAGS,...Object.fromEntries((flagRows as any[]).map(f=>[f.key,f.enabled]))});
+ },[demo,applyBranding]);
+ useEffect(()=>{void refreshPlatform()},[refreshPlatform]);
  useEffect(()=>{(async()=>{
    if(demo){
      setUser(read(LS.user,null));setPlan(read(LS.plan,"free"));setMyRequest(read(LS.req,null));setOnboardedState(read(LS.onb,false));
-     const d=read(LS.data,null);if(d)setDataState(d);
+     const d=read(LS.data,null);if(d)setDataState(normalizePortfolio(d));
      if(!read(LS.users,null))write(LS.users,[{id:"demo-user",email:"demo@astropages.example",name:"Alex Carter",plan:"free",role:"admin",status:"active"}]);
      setRole("admin");setReady(true);return;
    }
@@ -50,9 +96,9 @@ export function AppProvider({children}:{children:React.ReactNode}){
      if(!u){setUser(null);setReady(true);return}
      setUser({id:u.id,email:u.email||"",name:(u.user_metadata?.name as string)||""});
      const {data:prof}=await sb.from("profiles").select("*").eq("id",u.id).single();
-     if(prof){setPlan(prof.plan);setRole(prof.role);setProExpires(prof.pro_expires_at);setOnboardedState(!!prof.onboarded)}
+     if(prof){setPlan(prof.plan);setRole(prof.role);setStatus(prof.status??"active");sb.from("profiles").update({last_active_at:new Date().toISOString()}).eq("id",u.id).then(()=>{});setProExpires(prof.pro_expires_at);setOnboardedState(!!prof.onboarded);if(prof.theme_preference){setThemePreference(prof.theme_preference);setTheme(prof.theme_preference)}}
      const {data:pf}=await sb.from("portfolios").select("*").eq("user_id",u.id).maybeSingle();
-     if(pf?.content)setDataState(pf.content);
+     if(pf?.content)setDataState(normalizePortfolio(pf.content));
      const {data:req}=await sb.from("upgrade_requests").select("*").eq("user_id",u.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
      if(req)setMyRequest(req);
      setReady(true);
@@ -62,7 +108,7 @@ export function AppProvider({children}:{children:React.ReactNode}){
    return ()=>sub.subscription.unsubscribe();
  })()},[demo]);
  const signIn=async(email:string,password:string)=>{
-   if(demo){const u={id:"demo-ammar",email,name:email.split("@")[0].replace(/[._-]/g," ")};write(LS.user,u);setUser(u);if(!read(LS.data,null)){const d={...structuredClone(SAMPLE),email};setDataState(d);write(LS.data,d)}return null}
+   if(demo){const u={id:"demo-user",email,name:email.split("@")[0].replace(/[._-]/g," ")};write(LS.user,u);setUser(u);if(!read(LS.data,null)){const d={...structuredClone(SAMPLE),email};setDataState(d);write(LS.data,d)}return null}
    const sb=browserClient()!;const {error}=await sb.auth.signInWithPassword({email,password});return error?error.message:null;
  };
  const signUp=async(email:string,password:string,name:string)=>{
@@ -89,7 +135,7 @@ export function AppProvider({children}:{children:React.ReactNode}){
    const sb=browserClient()!;const u=userRef.current;if(u)await sb.from("published_portfolios").delete().eq("user_id",u.id);await persist(d);
  };
  const getPublic=useCallback(async(slug:string):Promise<Snapshot|null>=>{
-   if(slug.startsWith("demo-")){const t=slug.replace("demo-","") as any;if(["cyber","minimal","bento","executive"].includes(t))return{slug,data:{...structuredClone(SAMPLE),template:t,published:true},publishedAt:new Date().toISOString()}}
+   if(slug.startsWith("demo-")){const t=slug.replace("demo-","");const known=TEMPLATES.some(x=>x.id===t)||["cyber","minimal","bento","executive"].includes(t);if(known)return{slug,data:demoForTemplate(resolveTemplateId(t)),publishedAt:new Date().toISOString()}}
    if(demo){const s=read(LS.snap,null);return s&&s.slug===slug?s:null}
    const sb=browserClient()!;const {data}=await sb.from("published_portfolios").select("*").eq("slug",slug).maybeSingle();
    return data?{slug:data.slug,data:data.snapshot,publishedAt:data.published_at}:null;
@@ -102,6 +148,12 @@ export function AppProvider({children}:{children:React.ReactNode}){
  };
  const setDemoPlan=(p:Plan)=>{if(demo){setPlan(p);write(LS.plan,p)}};
  const setOnboarded=(b:boolean)=>{setOnboardedState(b);if(demo)write(LS.onb,b);else{const sb=browserClient();const u=userRef.current;if(sb&&u)sb.from("profiles").update({onboarded:b}).eq("id",u.id).then(()=>{})}};
- return <C.Provider value={{ready,demo,user,plan,role,proExpires,data,setData,saveState,saveNow,signIn,signUp,signOut,reset,publish,unpublish,getPublic,submitUpgrade,myRequest,setDemoPlan,onboarded,setOnboarded}}>{children}</C.Provider>;
+ const saveThemePreference=async(t:ThemePreference)=>{
+   setThemePreference(t);
+   if(demo)return; /* next-themes already persisted it to localStorage */
+   const sb=browserClient();const u=userRef.current;
+   if(sb&&u)await sb.from("profiles").update({theme_preference:t}).eq("id",u.id);
+ };
+ return <C.Provider value={{ready,demo,user,plan,role,proExpires,data,setData,saveState,saveNow,signIn,signUp,signOut,reset,publish,unpublish,getPublic,submitUpgrade,myRequest,setDemoPlan,onboarded,setOnboarded,themePreference,saveThemePreference,status,settings,flags,refreshPlatform}}>{children}</C.Provider>;
 }
 export const demoKeys=LS;export const demoRead=read;export const demoWrite=write;

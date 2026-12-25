@@ -16,12 +16,14 @@ import {
   Palette,
   PenLine,
   Rocket,
+  MessageSquare,
   Settings,
   ShieldCheck,
   X,
 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import { Logo, useToast } from "@/components/ui/ui";
+import ThemeToggle from "@/components/theme/ThemeToggle";
 import type { Plan } from "@/types";
 
 const NAV = [
@@ -31,9 +33,10 @@ const NAV = [
   { href: "/dashboard/templates", label: "Templates", Icon: LayoutTemplate },
   { href: "/dashboard/appearance", label: "Appearance", Icon: Palette },
   { href: "/dashboard/publishing", label: "Publishing", Icon: Rocket },
+  { href: "/dashboard/feedback", label: "Feedback", Icon: MessageSquare },
   { href: "/dashboard/settings", label: "Settings", Icon: Settings },
 ];
-const MOBILE_NAV = [NAV[0], NAV[1], NAV[2], NAV[3], NAV[6]];
+const MOBILE_NAV = [NAV[0], NAV[1], NAV[2], NAV[3], NAV[7]];
 
 export default function Shell({
   title,
@@ -45,7 +48,7 @@ export default function Shell({
   children: React.ReactNode;
 }) {
   const {
-    ready, demo, user, plan, role, proExpires, data, saveState,
+    ready, demo, user, plan, role, status, settings, proExpires, data, saveState,
     publish, signOut, setDemoPlan,
   } = useApp();
   const router = useRouter();
@@ -54,6 +57,7 @@ export default function Shell({
   const [collapsed, setCollapsed] = useState(false);
   const [drawer, setDrawer] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
     if (ready && !user) {
@@ -61,7 +65,7 @@ export default function Shell({
     }
   }, [ready, user, pathname, router]);
 
-  useEffect(() => setDrawer(false), [pathname]);
+  useEffect(() => { setDrawer(false); setProfileOpen(false); }, [pathname]);
 
   if (!ready || !user) {
     return (
@@ -75,6 +79,28 @@ export default function Shell({
       </main>
     );
   }
+  if (status === "suspended") {
+    return (
+      <main className="min-h-screen grid place-items-center bg-background px-5 text-foreground">
+        <div className="max-w-md text-center">
+          <div className="flex justify-center"><Logo /></div>
+          <h1 className="mt-10 font-display text-3xl font-extrabold">Account suspended</h1>
+          <p className="mt-3 leading-relaxed text-muted-foreground">
+            Your account has been suspended by the platform team, so dashboard actions are
+            disabled. Your portfolio content is preserved.
+            {settings.general.contact_email && (
+              <> If you believe this is a mistake, contact {settings.general.contact_email}.</>
+            )}
+          </p>
+          <button type="button" onClick={() => void signOut()}
+            className="mt-7 rounded-xl border border-border px-5 py-2.5 text-sm font-semibold hover:bg-muted">
+            Sign out
+          </button>
+        </div>
+      </main>
+    );
+  }
+
 
   const isActive = (href: string) =>
     href === "/dashboard" ? pathname === href : !!pathname?.startsWith(href);
@@ -114,7 +140,7 @@ export default function Shell({
           } ${
             isActive(href)
               ? "bg-gradient-to-r from-accent/20 to-violet2/20 text-mist border border-accent/30"
-              : "text-muted2 hover:bg-white/5 hover:text-mist border border-transparent"
+              : "text-muted2 hover:bg-muted hover:text-mist border border-transparent"
           }`}
         >
           <Icon size={18} className={isActive(href) ? "text-accent shrink-0" : "shrink-0"} />
@@ -130,11 +156,11 @@ export default function Shell({
             mini ? "justify-center px-0" : ""
           } ${
             pathname?.startsWith("/admin")
-              ? "bg-amber-400/15 text-amber-100 border border-amber-400/30"
-              : "text-muted2 hover:bg-white/5 hover:text-mist border border-transparent"
+              ? "bg-amber-400/15 text-amber-700 dark:text-amber-300 border border-amber-400/30"
+              : "text-muted2 hover:bg-muted hover:text-mist border border-transparent"
           }`}
         >
-          <ShieldCheck size={18} className="text-amber-300 shrink-0" />
+          <ShieldCheck size={18} className="text-amber-700 dark:text-amber-300 shrink-0" />
           {!mini && <span className="truncate">Admin</span>}
         </Link>
       )}
@@ -171,7 +197,7 @@ export default function Shell({
           <Crown size={16} className="text-accent" /> Upgrade to Pro
         </p>
         <p className="text-xs text-muted2 mt-1.5 leading-relaxed">
-          Unlock Developer Bento, Executive and every premium template.
+          Unlock all seven premium templates and advanced appearance controls.
         </p>
         <Link
           href="/dashboard/upgrade"
@@ -188,16 +214,16 @@ export default function Shell({
 
       {/* Desktop sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 hidden lg:flex flex-col border-r border-white/10 bg-surface/90 backdrop-blur transition-all duration-300 ${
+        className={`fixed inset-y-0 left-0 z-40 hidden lg:flex flex-col border-r border-border bg-surface/90 backdrop-blur transition-all duration-300 ${
           collapsed ? "w-20" : "w-72"
         }`}
       >
-        <div className={`flex items-center h-16 px-5 border-b border-white/10 ${collapsed ? "justify-center px-0" : "justify-between"}`}>
+        <div className={`flex items-center h-16 px-5 border-b border-border ${collapsed ? "justify-center px-0" : "justify-between"}`}>
           {!collapsed && <Logo />}
           <button
             type="button"
             onClick={() => setCollapsed((c) => !c)}
-            className="p-2 rounded-lg text-muted2 hover:bg-white/5 hover:text-mist"
+            className="p-2 rounded-lg text-muted2 hover:bg-muted hover:text-mist"
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           >
@@ -208,7 +234,7 @@ export default function Shell({
           {navList(collapsed)}
           {upgradeCard(collapsed)}
         </div>
-        <div className="border-t border-white/10 p-4">
+        <div className="border-t border-border p-4">
           <div className={`flex items-center gap-3 ${collapsed ? "justify-center" : ""}`}>
             {data.photo ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -230,7 +256,7 @@ export default function Shell({
               <button
                 type="button"
                 onClick={() => void onSignOut()}
-                className="p-2 rounded-lg text-muted2 hover:bg-white/5 hover:text-mist shrink-0"
+                className="p-2 rounded-lg text-muted2 hover:bg-muted hover:text-mist shrink-0"
                 aria-label="Sign out"
                 title="Sign out"
               >
@@ -242,7 +268,7 @@ export default function Shell({
             <button
               type="button"
               onClick={() => void onSignOut()}
-              className="mt-3 mx-auto grid place-items-center w-10 h-10 rounded-lg text-muted2 hover:bg-white/5 hover:text-mist"
+              className="mt-3 mx-auto grid place-items-center w-10 h-10 rounded-lg text-muted2 hover:bg-muted hover:text-mist"
               aria-label="Sign out"
               title="Sign out"
             >
@@ -261,13 +287,13 @@ export default function Shell({
             className="absolute inset-0 bg-black/70"
             onClick={() => setDrawer(false)}
           />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface border-r border-white/10 flex flex-col">
-            <div className="flex items-center justify-between h-16 px-5 border-b border-white/10">
+          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface border-r border-border flex flex-col">
+            <div className="flex items-center justify-between h-16 px-5 border-b border-border">
               <Logo />
               <button
                 type="button"
                 onClick={() => setDrawer(false)}
-                className="p-2 rounded-lg text-muted2 hover:bg-white/5 hover:text-mist"
+                className="p-2 rounded-lg text-muted2 hover:bg-muted hover:text-mist"
                 aria-label="Close menu"
               >
                 <X size={19} />
@@ -277,7 +303,7 @@ export default function Shell({
               {navList(false)}
               {upgradeCard(false)}
             </div>
-            <div className="border-t border-white/10 p-4">
+            <div className="border-t border-border p-4">
               <button
                 type="button"
                 onClick={() => void onSignOut()}
@@ -292,12 +318,12 @@ export default function Shell({
 
       <div className={`relative transition-all duration-300 ${collapsed ? "lg:pl-20" : "lg:pl-72"}`}>
         {/* Header */}
-        <header className="sticky top-0 z-30 border-b border-white/10 bg-ink/85 backdrop-blur">
+        <header className="sticky top-0 z-30 border-b border-border bg-ink/85 backdrop-blur">
           <div className="flex items-center gap-3 px-4 sm:px-6 lg:px-8 h-16 max-w-6xl mx-auto">
             <button
               type="button"
               onClick={() => setDrawer(true)}
-              className="lg:hidden p-2 -ml-2 rounded-lg text-muted2 hover:bg-white/5 hover:text-mist"
+              className="lg:hidden p-2 -ml-2 rounded-lg text-muted2 hover:bg-muted hover:text-mist"
               aria-label="Open menu"
             >
               <Menu size={20} />
@@ -312,7 +338,7 @@ export default function Shell({
             </span>
             <span
               className={`hidden sm:inline-flex rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider shrink-0 ${
-                plan === "pro" ? "bg-violet2/25 text-violet-200" : "bg-white/10 text-muted2"
+                plan === "pro" ? "bg-violet2/25 text-violet-700 dark:text-violet-300" : "bg-muted text-muted2"
               }`}
             >
               {plan}
@@ -322,7 +348,7 @@ export default function Shell({
                 href={`/p/${data.slug}`}
                 target="_blank"
                 rel="noreferrer"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-3.5 py-2 text-sm font-semibold text-mist hover:bg-white/5 transition shrink-0"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-border px-3.5 py-2 text-sm font-semibold text-mist hover:bg-muted transition shrink-0"
               >
                 View Portfolio <ExternalLink size={14} />
               </a>
@@ -331,11 +357,12 @@ export default function Shell({
                 type="button"
                 disabled
                 title="Publish your portfolio first to view it live"
-                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-white/10 px-3.5 py-2 text-sm font-semibold text-muted2 opacity-50 cursor-not-allowed shrink-0"
+                className="hidden sm:inline-flex items-center gap-1.5 rounded-xl border border-border px-3.5 py-2 text-sm font-semibold text-muted2 opacity-50 cursor-not-allowed shrink-0"
               >
                 View Portfolio <ExternalLink size={14} />
               </button>
             )}
+            <span className="hidden md:block shrink-0"><ThemeToggle compact /></span>
             <button
               type="button"
               onClick={() => void onPublish()}
@@ -346,26 +373,47 @@ export default function Shell({
               <span className="hidden sm:inline">{publishing ? "Publishing…" : "Publish Changes"}</span>
               <span className="sm:hidden">{publishing ? "…" : "Publish"}</span>
             </button>
-            {data.photo ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={data.photo} alt={displayName} className="w-9 h-9 rounded-full object-cover shrink-0 lg:hidden" />
-            ) : (
-              <span className="grid place-items-center w-9 h-9 rounded-full bg-gradient-to-br from-accent to-violet2 font-display font-bold text-xs text-white shrink-0 lg:hidden" title={displayName}>
-                {initials}
-              </span>
-            )}
+            <div className="relative shrink-0">
+              <button type="button" onClick={() => setProfileOpen((o) => !o)} aria-haspopup="menu" aria-expanded={profileOpen}
+                aria-label="Profile menu" className="block rounded-full focus-visible:outline-none">
+                {data.photo ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={data.photo} alt="" className="w-9 h-9 rounded-full object-cover" />
+                ) : (
+                  <span className="grid place-items-center w-9 h-9 rounded-full bg-gradient-to-br from-accent to-violet2 font-display font-bold text-xs text-white">{initials}</span>
+                )}
+              </button>
+              {profileOpen && (
+                <div role="menu" aria-label="Profile" className="absolute right-0 top-12 z-50 w-64 rounded-2xl border border-border bg-card p-2 shadow-card2">
+                  <div className="px-3 py-2.5 border-b border-border mb-1">
+                    <p className="text-sm font-semibold truncate">{displayName}</p>
+                    <p className="text-xs text-muted2 truncate">{user.email} · <span className="uppercase">{plan}</span>{role === "admin" ? " · Admin" : ""}</p>
+                  </div>
+                  <div className="px-3 py-2 md:hidden"><ThemeToggle compact /></div>
+                  <Link href="/dashboard/settings" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted">
+                    <Settings size={16} /> Account settings</Link>
+                  {role === "admin" && (
+                    <Link href="/admin" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-400/10">
+                      <ShieldCheck size={16} /> Admin Panel</Link>
+                  )}
+                  <button type="button" role="menuitem" onClick={() => void onSignOut()}
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted text-left">
+                    <LogOut size={16} /> Sign out</button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
         {demo && (
           <div className="border-b border-amber-400/25 bg-amber-400/10">
-            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm text-amber-100">
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs sm:text-sm text-amber-700 dark:text-amber-300">
               <span>
                 <strong className="font-semibold">Demo mode</strong> — your data is saved
                 locally in this browser only.
               </span>
               <span className="inline-flex items-center gap-1 ml-auto">
-                <span className="text-amber-200/80 mr-1">Preview plan:</span>
+                <span className="text-amber-700 dark:text-amber-300/80 mr-1">Preview plan:</span>
                 {(["free", "pro"] as Plan[]).map((p) => (
                   <button
                     key={p}
@@ -373,7 +421,7 @@ export default function Shell({
                     onClick={() => setDemoPlan(p)}
                     aria-pressed={plan === p}
                     className={`rounded-lg px-2.5 py-1 font-semibold capitalize transition ${
-                      plan === p ? "bg-amber-300 text-ink" : "border border-amber-300/40 text-amber-100 hover:bg-amber-300/10"
+                      plan === p ? "bg-amber-300 text-amber-950" : "border border-amber-300/40 text-amber-700 dark:text-amber-300 hover:bg-amber-300/10"
                     }`}
                   >
                     {p}
@@ -391,7 +439,7 @@ export default function Shell({
 
       {/* Mobile bottom nav */}
       <nav
-        className="fixed bottom-0 inset-x-0 z-40 lg:hidden border-t border-white/10 bg-surface/95 backdrop-blur"
+        className="fixed bottom-0 inset-x-0 z-40 lg:hidden border-t border-border bg-surface/95 backdrop-blur"
         aria-label="Dashboard mobile"
       >
         <div className="grid grid-cols-5">
