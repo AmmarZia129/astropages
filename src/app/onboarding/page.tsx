@@ -298,7 +298,7 @@ export default function OnboardingPage() {
               <div className="grid sm:grid-cols-2 gap-5">
                 <Field label="Full name *">
                   <input
-                    className={inputCls} placeholder="e.g. Ammar Zia" value={draft.name}
+                    className={inputCls} placeholder="e.g. Alex Carter" value={draft.name}
                     onChange={(e) => {
                       const name = e.target.value;
                       setDraft((d) =>
@@ -434,7 +434,7 @@ export default function OnboardingPage() {
                 <div className="grid sm:grid-cols-2 gap-5">
                   <Field label="Institution">
                     <input
-                      className={inputCls} placeholder="e.g. University of Sargodha"
+                      className={inputCls} placeholder="e.g. City University"
                       value={draft.eduInstitution} onChange={(e) => set("eduInstitution", e.target.value)}
                       aria-invalid={!!errors.eduInstitution}
                     />

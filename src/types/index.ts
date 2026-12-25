@@ -20,12 +20,12 @@ export const TEMPLATES:TemplateMeta[]=[
 export const DEFAULT_APPEARANCE:Appearance={accent:"#39D5FF",background:"#080D18",font:"modern",radius:16,sections:["about","skills","projects","education","experience","contact"],hidden:[]};
 export const uid=()=>Math.random().toString(36).slice(2,10);
 export const SAMPLE:PortfolioData={
- name:"Ammar Zia",title:"Cybersecurity Student and Developer",
+ name:"Alex Carter",title:"Cybersecurity Student and Developer",
  intro:"Exploring cybersecurity, programming and computer networks.",
  about:"I am a BS Cyber Security student who builds practical tools while studying how systems, networks and attacks actually work. My projects turn coursework into working software: visualizers, study platforms and web applications I can demonstrate, explain and improve.",
- photo:"",email:"hello@example.com",location:"Pakistan",
+ photo:"",email:"hello@example.com",location:"Your City",
  skills:["C++","Python","Networking","Web Development","Cybersecurity Fundamentals"],
- education:[{id:"e1",institution:"University of Sargodha",degree:"BS Cyber Security",start:"2026",end:"2030",description:"Semester 1 — Programming Fundamentals, Introduction to Cyber Security, ICT and Computer Networks."}],
+ education:[{id:"e1",institution:"City University",degree:"BS Cyber Security",start:"2026",end:"2030",description:"Semester 1 — Programming Fundamentals, Introduction to Cyber Security, ICT and Computer Networks."}],
  experience:[],
  projects:[
   {id:"p1",title:"Network Visualizer",description:"Interactive visualization of packets, routing and common network attacks for classroom learning.",image:"",technologies:["JavaScript","Canvas","Networking"],url:"",repo:""},
@@ -33,7 +33,7 @@ export const SAMPLE:PortfolioData={
   {id:"p3",title:"Cybersecurity Study Platform",description:"Notes, quizzes and revision tools built from my own coursework for fellow students.",image:"",technologies:["Next.js","TypeScript"],url:"",repo:""},
   {id:"p4",title:"Personal Portfolio Builder",description:"AstroPages — a no-code builder that lets students publish a professional portfolio in minutes.",image:"",technologies:["Next.js","Supabase","Vercel"],url:"",repo:""},
  ],
- socials:{github:"https://github.com/AmmarZia129",linkedin:"",website:"",twitter:""},
- template:"cyber",appearance:{...DEFAULT_APPEARANCE},slug:"ammar-zia",published:false,updatedAt:new Date().toISOString(),publishedAt:null,
+ socials:{github:"https://github.com",linkedin:"",website:"",twitter:""},
+ template:"cyber",appearance:{...DEFAULT_APPEARANCE},slug:"alex-carter",published:false,updatedAt:new Date().toISOString(),publishedAt:null,
 };
 export const emptyPortfolio=(name=""):PortfolioData=>({...structuredClone(SAMPLE),name,title:"",intro:"",about:"",email:"",skills:[],education:[],experience:[],projects:[],socials:{github:"",linkedin:"",website:"",twitter:""},slug:"",published:false,publishedAt:null,updatedAt:new Date().toISOString()});

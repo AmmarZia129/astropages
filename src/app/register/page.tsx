@@ -137,7 +137,7 @@ export default function RegisterPage() {
                 <input
                   type="text"
                   autoComplete="name"
-                  placeholder="e.g. Ammar Zia"
+                  placeholder="e.g. Alex Carter"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   className={inputCls}

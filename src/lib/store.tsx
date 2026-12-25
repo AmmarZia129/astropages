@@ -41,7 +41,7 @@ export function AppProvider({children}:{children:React.ReactNode}){
    if(demo){
      setUser(read(LS.user,null));setPlan(read(LS.plan,"free"));setMyRequest(read(LS.req,null));setOnboardedState(read(LS.onb,false));
      const d=read(LS.data,null);if(d)setDataState(d);
-     if(!read(LS.users,null))write(LS.users,[{id:"demo-ammar",email:"ammar@demo.astropages",name:"Ammar Zia",plan:"free",role:"admin",status:"active"}]);
+     if(!read(LS.users,null))write(LS.users,[{id:"demo-user",email:"demo@astropages.example",name:"Alex Carter",plan:"free",role:"admin",status:"active"}]);
      setRole("admin");setReady(true);return;
    }
    const sb=browserClient()!;

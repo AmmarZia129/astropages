@@ -119,7 +119,7 @@ describe("makeSnapshot", () => {
     const draft = structuredClone(SAMPLE);
     const now = new Date("2026-12-25T12:00:00Z");
     const snap = makeSnapshot(draft, now);
-    expect(snap.slug).toBe("ammar-zia");
+    expect(snap.slug).toBe("alex-carter");
     expect(snap.publishedAt).toBe(now.toISOString());
     expect(snap.data.published).toBe(true);
     expect(snap.data.publishedAt).toBe(now.toISOString());

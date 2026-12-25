@@ -30,7 +30,7 @@ function Showcase() {
           <span className="w-2.5 h-2.5 rounded-full bg-red-400/80" />
           <span className="w-2.5 h-2.5 rounded-full bg-amber-400/80" />
           <span className="w-2.5 h-2.5 rounded-full bg-emerald-400/80" />
-          <span className="ml-3 text-xs text-muted2">astropages · /p/ammar-zia</span>
+          <span className="ml-3 text-xs text-muted2">astropages · /p/alex-carter</span>
         </div>
         <div className="relative h-[300px] overflow-hidden pointer-events-none">
           <div className="absolute left-0 top-0 w-[1000px] origin-top-left scale-[0.46]">
