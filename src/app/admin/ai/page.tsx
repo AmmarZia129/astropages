@@ -48,7 +48,7 @@ export default function AdminAiPage(){
     setBusy(false);setConfirmReset(false);
     if(e)toast(e.message,"err");else{toast(`Today's AI counters reset (${n} rows cleared).`);void load()}
   };
-  if(error==="demo")return <EmptyState title="AI Management needs Supabase"
+  if(error==="demo")return <EmptyState title="Astro AI Management needs Supabase"
     body="Demo mode has no real AI usage to manage, and no fake numbers are shown. Configure Supabase + GEMINI_API_KEY and run migration 0006 to enable this page."/>;
   if(error)return <ErrorState message={`Could not load AI usage: ${error}. Has migration 0006_gemini_ai.sql run?`} onRetry={()=>void load()}/>;
   if(!data)return <LoadingRows rows={5}/>;
@@ -56,7 +56,7 @@ export default function AdminAiPage(){
   return <div className="space-y-5 max-w-5xl">
     <Card className="p-5">
       <h2 className="font-display font-bold text-lg inline-flex items-center gap-2">
-        <Sparkles size={19} className="text-accent"/>AI Management</h2>
+        <Sparkles size={19} className="text-accent"/>Astro AI Management</h2>
       <p className="text-sm text-muted-foreground mt-1">Google Gemini on the free tier. The API key stays in the
         server environment (<code>GEMINI_API_KEY</code>) — it is never stored here or shown.</p>
       <div className="flex flex-wrap gap-2 mt-4">

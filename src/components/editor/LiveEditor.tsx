@@ -12,6 +12,7 @@ import PortfolioView, { GRADIENT_PRESETS } from "@/components/templates/Portfoli
 import Gallery from "@/components/templates/Gallery";
 import ShareDialog from "@/components/share/ShareDialog";
 import AiAssistant from "@/components/ai/AiAssistant";
+import AstroAiIcon from "@/components/ai/AstroAiIcon";
 import { Btn, Card, Confirm, Field, inputCls, useToast } from "@/components/ui/ui";
 import { useApp } from "@/lib/store";
 import {
@@ -166,7 +167,7 @@ export default function LiveEditor() {
       : kind === "experience"
       ? [["title", "Job title", "Web Developer Intern"], ["company", "Company", "Company name"], ["start", "Start", "Jan 2026"], ["end", "End", "Present"]]
       : kind === "certifications"
-      ? [["name", "Certification name", "Google Cybersecurity Certificate"], ["issuer", "Issuer", "Google"], ["year", "Year", "2026"], ["url", "Credential URL", "https://…"]]
+      ? [["name", "Certification name", "Cybersecurity Certificate"], ["issuer", "Issuer", "Issuing organisation"], ["year", "Year", "2026"], ["url", "Credential URL", "https://…"]]
       : [["title", "Achievement", "Hackathon finalist"], ["year", "Year", "2026"]];
     const upd = (id: string, p: any) => patch({ [kind]: items.map(x => x.id === id ? { ...x, ...p } : x) } as any);
     return (
@@ -237,9 +238,9 @@ export default function LiveEditor() {
           <Field label="Biography" hint={`${data.about.length}/3000 characters.`}>
             <textarea className={inputCls} rows={6} maxLength={3000} value={data.about} onChange={e => patch({ about: e.target.value })} /></Field>
           <div className="flex flex-wrap gap-2">
-            <Btn variant="ghost" onClick={() => openAi("improve")}><Sparkles size={15} />Improve writing with AI</Btn>
-            <Btn variant="ghost" onClick={() => openAi("generate")}><Sparkles size={15} />Generate with AI</Btn>
-            <Btn variant="ghost" onClick={() => openAi("review")}><Sparkles size={15} />Review my portfolio</Btn>
+            <Btn variant="ghost" onClick={() => openAi("improve")}><AstroAiIcon size={15} />Improve with Astro AI</Btn>
+            <Btn variant="ghost" onClick={() => openAi("generate")}><AstroAiIcon size={15} />Generate with Astro AI</Btn>
+            <Btn variant="ghost" onClick={() => openAi("review")}><AstroAiIcon size={15} />Astro AI Review</Btn>
           </div>
           <Field label="Languages" hint="Comma-separated — used by your résumé.">
             <input className={inputCls} value={(data.languages ?? []).join(", ")}
@@ -306,7 +307,7 @@ export default function LiveEditor() {
                 <Field label="Duration"><input className={inputCls} value={pr.duration ?? ""} maxLength={60}
                   onChange={e => updProject(pr.id, { duration: e.target.value })} placeholder="Jan – Mar 2026" /></Field>
               </div>
-              <Btn variant="ghost" onClick={() => openAi("project")}><Sparkles size={15} />AI project description</Btn>
+              <Btn variant="ghost" onClick={() => openAi("project")}><AstroAiIcon size={15} />Astro AI project description</Btn>
               <Field label="Short description">
                 <textarea className={inputCls} rows={2} maxLength={1000} value={pr.description}
                   onChange={e => updProject(pr.id, { description: e.target.value })} /></Field>
@@ -515,7 +516,7 @@ export default function LiveEditor() {
         <input type="checkbox" checked={a.animations !== false} className="w-4 h-4 accent-violet-600"
           onChange={e => patchA({ animations: e.target.checked })} />
         Decorative animations (typing, floating)</label>
-      <Btn variant="ghost" onClick={() => openAi("design")}><Sparkles size={15} />AI Design Advisor</Btn>
+      <Btn variant="ghost" onClick={() => openAi("design")}><AstroAiIcon size={15} />Astro AI Design Advisor</Btn>
       <p className="text-xs text-muted2">Your portfolio appearance is independent of the AstroPages dashboard theme.</p>
     </Card>
   );
@@ -592,7 +593,7 @@ export default function LiveEditor() {
               <Icon size={15} /></button>
           ))}
         </div>
-        <Btn variant="ghost" onClick={() => openAi("home")}><Sparkles size={15} />AI Assistant</Btn>
+        <Btn variant="ghost" onClick={() => openAi("home")}><AstroAiIcon size={15} />Astro AI</Btn>
         <Btn variant="ghost" onClick={() => setFullPreview(true)}><Eye size={15} />Preview</Btn>
         {data.published && data.slug &&
           <Btn variant="ghost" onClick={() => setShareOpen(true)}><Share2 size={15} />Share</Btn>}

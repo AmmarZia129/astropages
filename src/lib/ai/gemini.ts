@@ -1,7 +1,7 @@
 /* Server-only Gemini service. The API key lives in GEMINI_API_KEY (never
    NEXT_PUBLIC_*, never logged, never sent to the browser). */
 import {GoogleGenAI} from "@google/genai";
-import {DEFAULT_MODEL} from "./validation";
+export const DEFAULT_MODEL="gemini-3.5-flash-lite"; /* server-only; admin/env configurable */
 
 export const geminiConfigured=()=>!!process.env.GEMINI_API_KEY;
 export const envModel=()=>process.env.GEMINI_MODEL?.trim()||DEFAULT_MODEL;

@@ -20,7 +20,7 @@ const GROUPS:{label:string;items:{href:string;label:string;Icon:any}[]}[]=[
    {href:"/admin/subscriptions",label:"Subscriptions",Icon:CreditCard},
    {href:"/admin/reports",label:"Reports",Icon:Flag},
    {href:"/admin/feedback",label:"Feedback",Icon:MessageSquareWarning},
-   {href:"/admin/ai",label:"AI Management",Icon:Sparkles}]},
+   {href:"/admin/ai",label:"Astro AI Management",Icon:Sparkles}]},
  {label:"Platform",items:[
    {href:"/admin/content",label:"Content",Icon:FileText},
    {href:"/admin/settings",label:"Settings",Icon:Settings},
@@ -29,7 +29,7 @@ const GROUPS:{label:string;items:{href:string;label:string;Icon:any}[]}[]=[
 const TITLES:Record<string,string>={ "/admin":"Dashboard","/admin/analytics":"Analytics","/admin/users":"Users",
  "/admin/portfolios":"Portfolios","/admin/templates":"Templates","/admin/subscriptions":"Subscriptions",
  "/admin/reports":"Reports","/admin/feedback":"Feedback","/admin/content":"Content",
- "/admin/settings":"Settings","/admin/activity":"Activity Log","/admin/ai":"AI Management"};
+ "/admin/settings":"Settings","/admin/activity":"Activity Log","/admin/ai":"Astro AI Management"};
 
 function CommandPalette({open,onClose}:{open:boolean;onClose:()=>void}){
  const router=useRouter();

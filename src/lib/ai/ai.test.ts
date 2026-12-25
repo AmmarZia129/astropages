@@ -2,9 +2,10 @@ import {describe,it,expect} from "vitest";
 import {
   stripPrivate,stripPrivateDeep,plainText,parseJsonResponse,mapGeminiError,limitDecision,
   generateOutputSchema,designOutputSchema,improveInputSchema,generateInputSchema,
-  projectInputSchema,QUOTA_MESSAGE,DEFAULT_MODEL,TEMPLATE_IDS,
+  projectInputSchema,QUOTA_MESSAGE,TEMPLATE_IDS,
 } from "./validation";
 import {generatePrompt,improvePrompt,designPrompt,reviewPrompt} from "./prompts";
+import {DEFAULT_MODEL} from "./gemini";
 
 describe("privacy stripping",()=>{
   it("removes emails, phones and secrets",()=>{
@@ -106,9 +107,53 @@ describe("usage limits",()=>{
     expect(limitDecision({...base,enabled:false})).toMatchObject({ok:false,code:"disabled"});
     const u=limitDecision({...base,userToday:5});
     expect(u).toMatchObject({ok:false,code:"user_limit"});
-    if(!u.ok)expect(u.message).toContain("5 AI requests");
+    if(!u.ok)expect(u.message).toContain("5 Astro AI requests");
     const g=limitDecision({...base,globalToday:200});
     expect(g).toMatchObject({ok:false,code:"global_limit"});
     if(!g.ok)expect(g.message).toBe(QUOTA_MESSAGE);
+  });
+});
+
+import {readFileSync} from "node:fs";
+import {join} from "node:path";
+describe("Astro AI white-label branding",()=>{
+  const read=(f:string)=>readFileSync(join(process.cwd(),f),"utf8");
+  const userFacing=[
+    "src/components/ai/AiAssistant.tsx","src/components/ai/AstroAiIcon.tsx",
+    "src/components/editor/LiveEditor.tsx","src/lib/ai/client.ts",
+    "src/lib/ai/validation.ts","src/lib/ai/handler.ts",
+    "src/app/api/ai/status/route.ts",
+  ];
+  it("no provider/model identifiers in user-facing code or status response",()=>{
+    for(const f of userFacing){
+      const src=read(f);
+      /* mapGeminiError name is an internal identifier only;
+         handler imports it — identifiers in code are fine, displayed strings are not. */
+      const noImports=src.replace(/^import[^;]+;$/gm,""); /* server import paths aren't displayed */
+      const strings=[...noImports.matchAll(/"([^"\\]*(?:\\.[^"\\]*)*)"|`([^`\\]*(?:\\.[^`\\]*)*)`/g)]
+        .map(m=>m[1]??m[2]??"").join("\n");
+      expect(strings,f).not.toMatch(/gemini/i);
+      expect(strings,f).not.toMatch(/google/i);
+    }
+    const route=read("src/app/api/ai/status/route.ts");
+    expect(route.replace("model:_model,model_id:_modelId,",""))
+      .not.toMatch(/[{,]\s*model(_id)?\s*:/);          /* no model field returned */
+    expect(route).toContain("model:_model");           /* RPC value stripped */
+    expect(read("src/lib/ai/client.ts")).not.toMatch(/model\s*:\s*string/);
+  });
+  it("uses Astro AI naming + tagline, accurate external-provider disclosure",()=>{
+    const ui=read("src/components/ai/AiAssistant.tsx")+read("src/components/editor/LiveEditor.tsx");
+    for(const label of ["Astro AI","Generate with Astro AI","Improve with Astro AI",
+      "Astro AI Review","Astro AI Design Advisor","Created with Astro AI"])
+      expect(ui).toContain(label);
+    const client=read("src/lib/ai/client.ts");
+    expect(client).toContain("Your intelligent portfolio companion.");
+    expect(client).toMatch(/powered by an external AI provider/);
+    expect(client).toMatch(/data-use terms/);
+    expect(QUOTA_MESSAGE).toContain("Astro AI is temporarily unavailable");
+  });
+  it("migration 0007 removes model from ai_my_status",()=>{
+    const sql=read("supabase/migrations/0007_astro_ai_branding.sql");
+    expect(sql).not.toMatch(/'model'\s*,/);
   });
 });

@@ -491,10 +491,19 @@ unchanged until you republish). As an admin: Admin Panel link appears only
 for admins; check Settings (Pro price USD, new feature flags), and confirm
 a normal user cannot open `/admin` or read another user's inbox/résumés.
 
-## Gemini AI assistant
+## Astro AI (Gemini-backed, white-labelled)
 
-Optional AI help inside the portfolio editor (sparkle **AI Assistant** button):
-Generate with AI, Writing Assistant (improve/grammar/professional/concise/
+User-facing brand: **Astro AI** — "Your intelligent portfolio companion."
+Ordinary users never see the provider/model name in UI, errors, or API
+responses (`/api/ai/status` returns no model field; migration
+`0007_astro_ai_branding.sql` removes it from `ai_my_status()` too).
+Provider/model stay server-side and admin-manageable (`/admin/ai`).
+Astro AI is not claimed to be an independently trained model; the in-app
+privacy notice discloses processing by an external AI provider under its
+data-use terms.
+
+Optional AI help inside the portfolio editor (**Astro AI** button):
+Generate with Astro AI, Improve with Astro AI (improve/grammar/professional/concise/
 expand/simplify/first/third person), Project Description generator, Portfolio
 Reviewer, and Design Advisor (recommends only real AstroPages templates).
 Nothing is applied or published without the user's approval; the AI only uses
@@ -527,7 +536,7 @@ the database and no prompt/response content is logged — feature + status only.
 ### Limits and admin
 
 - Default **5 AI requests per user per day** and a **200/day global cap**,
-  both adjustable in **Admin → AI Management** (`/admin/ai`), along with
+  both adjustable in **Admin → Astro AI Management** (`/admin/ai`), along with
   enable/disable, model ID, usage analytics and resetting today's counters.
   Changes are server-authorized and audit-logged.
 - Limits are enforced atomically in Postgres, so parallel requests cannot
