@@ -25,6 +25,7 @@ import { useApp } from "@/lib/store";
 import { templateMeta } from "@/types";
 import { completion, readiness, readinessProgress } from "@/lib/utilities/logic";
 import ShareDialog from "@/components/share/ShareDialog";
+import SeasonalBanner from "@/components/regional/SeasonalBanner";
 import { fetchAnalytics, fetchMessages, type ContactMessage } from "@/lib/user/data";
 
 function Ring({ pct }: { pct: number }) {
@@ -55,7 +56,7 @@ function Ring({ pct }: { pct: number }) {
 }
 
 export default function DashboardPage() {
-  const { data, plan, publish, unpublish, onboarded, user } = useApp();
+  const { data, plan, publish, unpublish, onboarded, user, regional } = useApp();
   const toast = useToast();
   const [origin, setOrigin] = useState("");
   const [publishing, setPublishing] = useState(false);
@@ -130,6 +131,19 @@ export default function DashboardPage() {
       title="Overview"
       subtitle={data.name ? `Welcome back, ${data.name.split(" ")[0]}` : "Your portfolio at a glance"}
     >
+      <SeasonalBanner />
+      {user && !regional.countryCode && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card/80 px-5 py-4">
+          <div className="flex-1 min-w-52">
+            <p className="font-display font-bold">🌍 Personalize your seasons</p>
+            <p className="text-sm text-muted2 mt-0.5">
+              Choose your country for seasonal greetings and regional celebrations.
+              Optional — a preference only, never your IP or precise location.
+            </p>
+          </div>
+          <Btn href="/dashboard/settings" variant="ghost">Choose country <ArrowRight size={15} /></Btn>
+        </div>
+      )}
       {!onboarded && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-accent/30 bg-accent/10 px-5 py-4">
           <div className="flex-1 min-w-52">

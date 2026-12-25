@@ -7,22 +7,27 @@ import {demoForTemplate} from "@/lib/personas";
 import {DEFAULT_FLAGS,DEFAULT_SETTINGS,mergeSettings,type FeatureFlagKey,type PlatformSettings} from "@/lib/platform";
 import {browserClient,supabaseConfigured} from "@/lib/supabase/client";
 import {makeSnapshot,type Snapshot} from "@/lib/utilities/logic";
+import {countryByCode} from "@/lib/regional/countries";
+export type CountrySource="ip_detected"|"user_selected"|"admin_updated";
+export interface RegionalPrefs{countryCode:string|null;countrySource:CountrySource|null;timezone:string|null;disabledOccasions:string[]}
 export interface AppUser{id:string;email:string;name:string}
 export interface UpgradeReq{id:string;user_id:string;email?:string;method:string;note:string;status:"pending"|"approved"|"rejected";created_at:string;decided_at?:string|null;pro_expires_at?:string|null}
 interface Ctx{
  ready:boolean;demo:boolean;user:AppUser|null;plan:Plan;role:"user"|"admin";proExpires:string|null;
  data:PortfolioData;setData:(d:PortfolioData)=>void;saveState:string;saveNow:(force?:boolean)=>Promise<boolean>;
- signIn:(e:string,p:string)=>Promise<string|null>;signUp:(e:string,p:string,n:string)=>Promise<string|null>;signOut:()=>Promise<void>;reset:(e:string)=>Promise<string|null>;
+ signIn:(e:string,p:string)=>Promise<string|null>;signUp:(e:string,p:string,n:string,country?:{code:string;source:CountrySource})=>Promise<string|null>;signOut:()=>Promise<void>;reset:(e:string)=>Promise<string|null>;
  publish:()=>Promise<string|null>;unpublish:()=>Promise<void>;getPublic:(slug:string)=>Promise<Snapshot|null>;
  submitUpgrade:(method:string,note:string)=>Promise<string|null>;myRequest:UpgradeReq|null;
  setDemoPlan:(p:Plan)=>void;onboarded:boolean;setOnboarded:(b:boolean)=>void;
  themePreference:ThemePreference;saveThemePreference:(t:ThemePreference)=>Promise<void>;
  status:"active"|"suspended";settings:PlatformSettings;flags:Record<FeatureFlagKey,boolean>;
  refreshPlatform:()=>Promise<void>;
+ regional:RegionalPrefs;saveCountry:(code:string,source?:CountrySource)=>Promise<string|null>;
+ saveTimezone:(tz:string|null)=>Promise<void>;toggleOccasion:(id:string,enabled:boolean)=>Promise<void>;
 }
 const C=createContext<Ctx>(null as any);
 export const useApp=()=>useContext(C);
-const LS={user:"astropages:user",data:"astropages:data",snap:"astropages:snapshot",plan:"astropages:plan",req:"astropages:request",onb:"astropages:onboarded",users:"astropages:demo-users",reqs:"astropages:demo-requests"};
+const LS={regional:"astropages:regional",user:"astropages:user",data:"astropages:data",snap:"astropages:snapshot",plan:"astropages:plan",req:"astropages:request",onb:"astropages:onboarded",users:"astropages:demo-users",reqs:"astropages:demo-requests"};
 const read=(k:string,f:any)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):f}catch{return f}};
 const write=(k:string,v:any)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 export function AppProvider({children}:{children:React.ReactNode}){
@@ -38,6 +43,7 @@ export function AppProvider({children}:{children:React.ReactNode}){
  const [data,setDataState]=useState<PortfolioData>(structuredClone(SAMPLE));
  const [saveState,setSaveState]=useState("Saved");const [myRequest,setMyRequest]=useState<UpgradeReq|null>(null);
  const [onboarded,setOnboardedState]=useState(false);
+ const [regional,setRegional]=useState<RegionalPrefs>({countryCode:null,countrySource:null,timezone:null,disabledOccasions:[]});
  const timer=useRef<any>(null);const dataRef=useRef(data);dataRef.current=data;const userRef=useRef(user);userRef.current=user;
  const baseUpdatedRef=useRef<string|null>(null);
  const persist=useCallback(async(d:PortfolioData,force=false):Promise<boolean>=>{
@@ -97,7 +103,7 @@ export function AppProvider({children}:{children:React.ReactNode}){
  useEffect(()=>{void refreshPlatform()},[refreshPlatform]);
  useEffect(()=>{(async()=>{
    if(demo){
-     setUser(read(LS.user,null));setPlan(read(LS.plan,"free"));setMyRequest(read(LS.req,null));setOnboardedState(read(LS.onb,false));
+     setUser(read(LS.user,null));setRegional(read(LS.regional,regional));setPlan(read(LS.plan,"free"));setMyRequest(read(LS.req,null));setOnboardedState(read(LS.onb,false));
      const d=read(LS.data,null);if(d)setDataState(normalizePortfolio(d));
      if(!read(LS.users,null))write(LS.users,[{id:"demo-user",email:"demo@astropages.example",name:"Alex Carter",plan:"free",role:"admin",status:"active"}]);
      setRole("admin");setReady(true);return;
@@ -108,7 +114,9 @@ export function AppProvider({children}:{children:React.ReactNode}){
      if(!u){setUser(null);setReady(true);return}
      setUser({id:u.id,email:u.email||"",name:(u.user_metadata?.name as string)||""});
      const {data:prof}=await sb.from("profiles").select("*").eq("id",u.id).single();
-     if(prof){setPlan(prof.plan);setRole(prof.role);setStatus(prof.status??"active");sb.from("profiles").update({last_active_at:new Date().toISOString()}).eq("id",u.id).then(()=>{});setProExpires(prof.pro_expires_at);setOnboardedState(!!prof.onboarded);if(prof.theme_preference){setThemePreference(prof.theme_preference);setTheme(prof.theme_preference)}}
+     if(prof){setPlan(prof.plan);setRole(prof.role);setStatus(prof.status??"active");sb.from("profiles").update({last_active_at:new Date().toISOString()}).eq("id",u.id).then(()=>{});setProExpires(prof.pro_expires_at);setOnboardedState(!!prof.onboarded);if(prof.theme_preference){setThemePreference(prof.theme_preference);setTheme(prof.theme_preference)}
+       setRegional({countryCode:prof.country_code??null,countrySource:prof.country_source??null,
+         timezone:prof.timezone??null,disabledOccasions:prof.regional_prefs?.disabled_occasions??[]})}
      const {data:pf}=await sb.from("portfolios").select("*").eq("user_id",u.id).maybeSingle();
      if(pf?.content){setDataState(normalizePortfolio(pf.content));baseUpdatedRef.current=pf.updated_at??null}
      const {data:req}=await sb.from("upgrade_requests").select("*").eq("user_id",u.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
@@ -123,9 +131,42 @@ export function AppProvider({children}:{children:React.ReactNode}){
    if(demo){const u={id:"demo-user",email,name:email.split("@")[0].replace(/[._-]/g," ")};write(LS.user,u);setUser(u);if(!read(LS.data,null)){const d={...structuredClone(SAMPLE),email};setDataState(d);write(LS.data,d)}return null}
    const sb=browserClient()!;const {error}=await sb.auth.signInWithPassword({email,password});return error?error.message:null;
  };
- const signUp=async(email:string,password:string,name:string)=>{
+ const signUp=async(email:string,password:string,name:string,country?:{code:string;source:CountrySource})=>{
+   const tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||null}catch{return null}})();
+   if(country&&countryByCode(country.code)){
+     const rp:RegionalPrefs={countryCode:country.code.toUpperCase(),countrySource:country.source,timezone:tz,disabledOccasions:[]};
+     setRegional(rp);write(LS.regional,rp);
+   }
    if(demo){const u={id:"demo-"+Date.now(),email,name};write(LS.user,u);setUser(u);const d=emptyPortfolio(name);d.email=email;setDataState(d);write(LS.data,d);write(LS.onb,false);setOnboardedState(false);return null}
-   const sb=browserClient()!;const {error}=await sb.auth.signUp({email,password,options:{data:{name},emailRedirectTo:location.origin+"/onboarding"}});return error?error.message:null;
+   const sb=browserClient()!;
+   const meta:Record<string,string>={name};
+   if(country&&countryByCode(country.code)){meta.country_code=country.code.toUpperCase();
+     meta.country_name=countryByCode(country.code)!.name;meta.country_source=country.source}
+   if(tz)meta.timezone=tz;
+   const {error}=await sb.auth.signUp({email,password,options:{data:meta,emailRedirectTo:location.origin+"/onboarding"}});
+   return error?error.message:null;
+ };
+ const saveRegional=async(next:RegionalPrefs):Promise<string|null>=>{
+   setRegional(next);write(LS.regional,next);
+   if(demo)return null;
+   const sb=browserClient();const u=userRef.current;if(!sb||!u)return null;
+   const c=countryByCode(next.countryCode);
+   const {error}=await sb.from("profiles").update({
+     country_code:c?c.code:null,country_name:c?c.name:null,
+     country_source:next.countrySource,country_updated_at:new Date().toISOString(),
+     timezone:next.timezone,regional_prefs:{disabled_occasions:next.disabledOccasions},
+   }).eq("id",u.id);
+   return error?error.message:null;
+ };
+ const saveCountry=async(code:string,source:CountrySource="user_selected")=>{
+   if(!countryByCode(code))return "Please choose a country from the list.";
+   return saveRegional({...regional,countryCode:code.toUpperCase(),countrySource:source});
+ };
+ const saveTimezone=async(tz:string|null)=>{await saveRegional({...regional,timezone:tz})};
+ const toggleOccasion=async(id:string,enabled:boolean)=>{
+   const disabled=enabled?regional.disabledOccasions.filter(x=>x!==id)
+     :[...new Set([...regional.disabledOccasions,id])];
+   await saveRegional({...regional,disabledOccasions:disabled});
  };
  const signOut=async()=>{if(demo){localStorage.removeItem(LS.user);setUser(null);return}await browserClient()!.auth.signOut();setUser(null)};
  const reset=async(email:string)=>{if(demo)return null;const {error}=await browserClient()!.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/login"});return error?error.message:null};
@@ -172,6 +213,6 @@ export function AppProvider({children}:{children:React.ReactNode}){
    const sb=browserClient();const u=userRef.current;
    if(sb&&u)await sb.from("profiles").update({theme_preference:t}).eq("id",u.id);
  };
- return <C.Provider value={{ready,demo,user,plan,role,proExpires,data,setData,saveState,saveNow,signIn,signUp,signOut,reset,publish,unpublish,getPublic,submitUpgrade,myRequest,setDemoPlan,onboarded,setOnboarded,themePreference,saveThemePreference,status,settings,flags,refreshPlatform}}>{children}</C.Provider>;
+ return <C.Provider value={{ready,demo,user,plan,role,proExpires,data,setData,saveState,saveNow,signIn,signUp,signOut,reset,publish,unpublish,getPublic,submitUpgrade,myRequest,setDemoPlan,onboarded,setOnboarded,themePreference,saveThemePreference,status,settings,flags,refreshPlatform,regional,saveCountry,saveTimezone,toggleOccasion}}>{children}</C.Provider>;
 }
 export const demoKeys=LS;export const demoRead=read;export const demoWrite=write;

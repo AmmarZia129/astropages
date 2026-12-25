@@ -125,6 +125,15 @@ Environment variables:
      certifications, achievements, custom sections and contact settings
      live in the existing portfolio JSONB, so no backfill is needed —
      older portfolios get defaults when loaded.
+   - [`0006_gemini_ai.sql`](supabase/migrations/0006_gemini_ai.sql) — Astro AI
+     usage/settings tables and limit RPCs.
+   - [`0007_astro_ai_branding.sql`](supabase/migrations/0007_astro_ai_branding.sql)
+     — Astro AI white-label status (no provider/model exposed to users).
+   - [`0008_country_seasonal.sql`](supabase/migrations/0008_country_seasonal.sql)
+     — country preference columns on `profiles`, `regional_occasions`
+     admin overrides, regional detection settings, distribution RPC, and
+     signup country/timezone capture. See "Country detection & regional
+     seasonal experience" below.
 4. **Auth settings.** Dashboard → *Authentication* → *URL Configuration*:
    - *Site URL*: your production URL (or `http://localhost:3000` while
      developing).
@@ -556,6 +565,44 @@ Google's applicable data-use terms — users are told not to include anything
 private. Model output is validated as structured JSON and treated as
 untrusted plain text (no HTML/scripts ever render).
 
+
+## Country detection & regional seasonal experience
+
+- **Registration** asks for a required country (searchable flag/name/code
+  dropdown, full ISO dataset in `src/lib/regional/countries.ts`). The likely
+  country is preselected via `GET /api/geo/country`, which reads Vercel's
+  `x-vercel-ip-country` header **server-side only and only on Vercel**
+  (`VERCEL=1`) — off-platform the header is ignored so it cannot be spoofed.
+  Detection failure never blocks registration; the user can always change it.
+- **Privacy:** only the chosen country preference is stored
+  (`profiles.country_code/name/source/updated_at`, plus `timezone` and
+  `regional_prefs`). IP addresses and precise location are never stored,
+  logged, or shown. Country is a personalization preference, not proof of
+  citizenship or residence, and nothing is inferred about beliefs — every
+  celebration can be switched off per user.
+- **Saved preference wins:** detection only supplies a default; a saved
+  country is never overridden by later IP detection. Existing users get an
+  optional prompt on the dashboard and can set it in
+  **Dashboard → Settings → Regional Preferences** (with browser IANA time
+  zone, manually correctable; seasonal dates use the local calendar date).
+- **Seasonal Experience Engine** (`src/lib/regional/seasonal.ts`):
+  hemisphere-aware seasons (Australia is summer in December; equatorial
+  countries are tropical), plus a centralized occasion calendar — PK
+  (Ramadan/Eid, 14 Aug), US (4 Jul, Halloween, Thanksgiving, Christmas), GB
+  (Easter computus, Bonfire Night, Christmas), IN (Holi, Diwali, 15 Aug),
+  AE (Ramadan/Eid, 2 Dec), New Year everywhere, generic seasons elsewhere.
+  Lunar/movable dates are approximate per-year estimates, labelled as such.
+  A subtle, dismissible greeting banner shows on the dashboard and landing;
+  public portfolio pages are unaffected.
+- **Admin → Regional Management** (`/admin/regional`): aggregate users-by-
+  country counts (no IPs), enable/disable detection, fallback country,
+  occasion CRUD (fixed/range/lunar/computed, greetings, enable/disable —
+  overrides over the built-in calendar in `regional_occasions`), and a
+  country/date preview. All writes are server-authorized RPCs, audit-logged.
+- **Migration:** run `supabase/migrations/0008_country_seasonal.sql` after
+  0001–0007. Non-destructive; before it runs, detection still preselects at
+  registration and built-in occasions still render, but saving a country to
+  the profile and admin occasion overrides need the migration.
 
 ## Costs and limits
 

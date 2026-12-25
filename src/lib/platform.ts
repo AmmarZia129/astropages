@@ -9,6 +9,7 @@ export interface PlatformSettings{
   plans:{pro_price_usd:number;free_features:string[];pro_features:string[]};
   platform:{registration_enabled:boolean;maintenance_mode:boolean;maintenance_message:string;default_theme:"light"|"dark"|"system"};
   showcase:{featured_portfolios_enabled:boolean;featured_templates_enabled:boolean};
+  regional:{detection_enabled:boolean;fallback_country:string};
 }
 export const DEFAULT_SETTINGS:PlatformSettings={
   general:{name:"AstroPages",description:"Create, customize and publish your professional portfolio in minutes. No coding required.",contact_email:""},
@@ -20,6 +21,7 @@ export const DEFAULT_SETTINGS:PlatformSettings={
   platform:{registration_enabled:true,maintenance_mode:false,
     maintenance_message:"AstroPages is briefly down for maintenance. Please check back soon.",default_theme:"system"},
   showcase:{featured_portfolios_enabled:true,featured_templates_enabled:true},
+  regional:{detection_enabled:true,fallback_country:""},
 };
 export type FeatureFlagKey="portfolio_reporting"|"user_feedback"|"featured_showcase"|"template_gallery"|"custom_domains"|"contact_form"|"portfolio_analytics"|"resume_builder"|"version_history";
 export const DEFAULT_FLAGS:Record<FeatureFlagKey,boolean>={
@@ -68,6 +70,10 @@ export function validateSettings(key:keyof PlatformSettings,value:any):string|nu
   if(key==="plans"){
     const price=Number(value.pro_price_usd);
     if(!Number.isFinite(price)||price<0||price>10000)return "Pro price must be between $0 and $10,000 USD.";
+  }
+  if(key==="regional"){
+    const fb=String(value.fallback_country??"");
+    if(fb&&!/^[A-Z]{2}$/.test(fb))return "Fallback country must be an ISO country code like PK.";
   }
   if(key==="platform"&&value.maintenance_mode&&!String(value.maintenance_message??"").trim())
     return "Add a maintenance message before enabling maintenance mode.";

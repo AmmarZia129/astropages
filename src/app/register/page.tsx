@@ -8,6 +8,8 @@ import { useApp } from "@/lib/store";
 import { authSchema } from "@/lib/validation/schemas";
 import { Btn, Field, Logo, inputCls, useToast } from "@/components/ui/ui";
 import PortfolioView from "@/components/templates/PortfolioView";
+import CountrySelect from "@/components/regional/CountrySelect";
+import { fetchDetectedCountry } from "@/lib/regional/data";
 import { SAMPLE } from "@/types";
 
 const registerSchema = authSchema.extend({
@@ -64,7 +66,20 @@ export default function RegisterPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPw, setShowPw] = useState(false);
-  const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; email?: string; password?: string; country?: string }>({});
+  const [country, setCountry] = useState<string | null>(null);
+  const [countrySource, setCountrySource] = useState<"ip_detected" | "user_selected">("user_selected");
+  const [detecting, setDetecting] = useState(true);
+  const [detected, setDetected] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    fetchDetectedCountry().then((d) => {
+      if (!alive) return;
+      if (d.code) { setCountry(d.code); setCountrySource(d.source === "ip_detected" ? "ip_detected" : "user_selected"); setDetected(d.source === "ip_detected"); }
+      setDetecting(false);
+    }).catch(() => { if (alive) setDetecting(false); });
+    return () => { alive = false; };
+  }, []);
   const [formError, setFormError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -87,11 +102,13 @@ export default function RegisterPage() {
       setErrors(fe);
       return;
     }
+    if (!country) { setErrors({ country: "Please select your country." }); return; }
     setErrors({});
     if (!settings.platform.registration_enabled) { setFormError("Registrations are currently closed."); return; }
     setLoading(true);
     justRegistered.current = true;
-    const err = await signUp(parsed.data.email, parsed.data.password, parsed.data.name);
+    const err = await signUp(parsed.data.email, parsed.data.password, parsed.data.name,
+      { code: country, source: countrySource });
     setLoading(false);
     if (err) {
       justRegistered.current = false;
@@ -151,6 +168,25 @@ export default function RegisterPage() {
                 />
                 {errors.name && <span className="block text-xs text-red-600 dark:text-red-300 mt-1.5">{errors.name}</span>}
               </Field>
+              <div>
+                <span className="block text-xs font-semibold uppercase tracking-wider text-muted2 mb-1.5">
+                  Select your country
+                </span>
+                <CountrySelect value={country} loading={detecting}
+                  onChange={(code) => { setCountry(code); setCountrySource("user_selected"); setDetected(false); setErrors((e) => ({ ...e, country: undefined })); }} />
+                <span className="block text-xs text-muted2 mt-1.5">
+                  {detected
+                    ? "Automatically detected. You can change this anytime."
+                    : country
+                      ? "Used for seasonal greetings and regional celebrations. You can change this anytime in Settings."
+                      : "Please select your country."}
+                </span>
+                <span className="block text-xs text-muted2 mt-1">
+                  This is a personalization preference, not proof of citizenship or residence.
+                  We store only your country choice — never your IP address or precise location.
+                </span>
+                {errors.country && <span className="block text-xs text-red-600 dark:text-red-300 mt-1.5">{errors.country}</span>}
+              </div>
               <Field label="Email">
                 <input
                   type="email"

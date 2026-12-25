@@ -6,6 +6,7 @@ import Shell from "@/components/dashboard/Shell";
 import { Btn, Card, Field, inputCls, useToast } from "@/components/ui/ui";
 import { useApp } from "@/lib/store";
 import ThemeToggle from "@/components/theme/ThemeToggle";
+import RegionalSettings from "@/components/regional/RegionalSettings";
 
 const fmt = (iso: string | null) => {
   if (!iso) return null;
@@ -87,6 +88,8 @@ export default function SettingsPage() {
           </div>
           <ThemeToggle />
         </Card>
+
+        <RegionalSettings />
 
         <Card className="p-5 space-y-4">
           <h3 className="font-display font-bold">Display name</h3>
