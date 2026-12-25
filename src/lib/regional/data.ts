@@ -1,6 +1,7 @@
 "use client";
 import { browserClient, supabaseConfigured } from "@/lib/supabase/client";
 import { mergeOccasions, type Occasion } from "./seasonal";
+import { shapeLocationAnalytics, type LocationAnalytics } from "./location";
 
 /* Regional data layer. Production: regional_occasions rows (admin overrides)
    from Supabase + /api/geo/country for detection. Demo mode: overrides in
@@ -76,4 +77,32 @@ export async function adminDeleteOccasion(id: string): Promise<void> {
   if (!sb) throw new Error("Supabase is not configured.");
   const { error } = await sb.rpc("admin_delete_occasion", { p_id: id });
   if (error) throw new Error(error.message);
+}
+
+/* Location analytics: aggregates only (counts by country/region/city,
+   GPS vs IP, recent countries). Individual coordinates never leave the DB. */
+export async function fetchLocationAnalytics(): Promise<LocationAnalytics> {
+  if (demoMode) {
+    // Fictional demo aggregates, labelled as demo in the UI.
+    return shapeLocationAnalytics({
+      total: 8,
+      by_country: [
+        { country_code: "PK", country_name: "Pakistan", visitors: 4 },
+        { country_code: "US", country_name: "United States", visitors: 2 },
+        { country_code: "AU", country_name: "Australia", visitors: 1 },
+        { country_code: "GB", country_name: "United Kingdom", visitors: 1 },
+      ],
+      by_region: [{ country_code: "PK", region: "Punjab", visitors: 3 }],
+      by_city: [{ country_code: "PK", city: "Lahore", visitors: 2 }],
+      by_method: { gps: 3, ip: 5 },
+      recent_countries: [
+        { country_code: "PK", country_name: "Pakistan", last_seen: new Date().toISOString() },
+      ],
+    });
+  }
+  const sb = browserClient();
+  if (!sb) throw new Error("Supabase is not configured.");
+  const { data, error } = await sb.rpc("admin_location_analytics");
+  if (error) throw new Error(error.message);
+  return shapeLocationAnalytics(data);
 }

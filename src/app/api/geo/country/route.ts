@@ -1,12 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { parseDetectedCountry } from "@/lib/regional/countries";
+import { parseIpGeoHeaders } from "@/lib/regional/location";
 
-/* Country detection for registration preselection.
-   - Only the deployment platform's own geo header is read, server-side, and
-     only when actually running on Vercel (VERCEL=1) — off-platform the
-     header could be spoofed by a client, so it is ignored there.
-   - The visitor's IP is never read, stored, logged, or returned; internal
-     headers are never exposed. Response is just a country code + source.
+/* Approximate IP location for registration preselection + seasonal greeting.
+   - Only the deployment platform's own geo headers are read, server-side,
+     and only when actually running on Vercel (VERCEL=1) — off-platform the
+     headers could be spoofed by a client, so they are ignored there.
+   - The visitor's IP is never read, stored, logged, or returned. Region,
+     city and coordinates are the platform's approximate city-level values.
    - Admins can disable detection / set a fallback in platform_settings
      (key "regional"); those values are world-readable non-sensitive config. */
 export const dynamic = "force-dynamic";
@@ -33,17 +34,19 @@ async function regionalSettings(): Promise<{ detection_enabled: boolean; fallbac
 
 export async function GET(req: NextRequest) {
   const settings = await regionalSettings();
-  let detected: string | null = null;
-  if (settings.detection_enabled && process.env.VERCEL === "1") {
-    detected = parseDetectedCountry(req.headers.get("x-vercel-ip-country"));
-  }
-  if (detected) {
-    return NextResponse.json({ country: detected, source: "ip_detected" },
+  const geo = settings.detection_enabled
+    ? parseIpGeoHeaders((n) => req.headers.get(n), process.env.VERCEL === "1")
+    : { country: null, region: null, city: null, latitude: null, longitude: null };
+  if (geo.country) {
+    return NextResponse.json(
+      { country: geo.country, source: "ip_detected", region: geo.region,
+        city: geo.city, latitude: geo.latitude, longitude: geo.longitude },
       { headers: { "Cache-Control": "no-store" } });
   }
   const fb = parseDetectedCountry(settings.fallback_country);
   return NextResponse.json(
-    fb ? { country: fb, source: "fallback" } : { country: null, source: null },
+    fb ? { country: fb, source: "fallback", region: null, city: null, latitude: null, longitude: null }
+       : { country: null, source: null, region: null, city: null, latitude: null, longitude: null },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

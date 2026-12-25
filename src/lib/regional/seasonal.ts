@@ -250,3 +250,106 @@ export function timezoneOptions(): string[] {
     "Europe/Berlin", "America/New_York", "America/Chicago", "America/Denver",
     "America/Los_Angeles", "Australia/Sydney", "Pacific/Auckland"];
 }
+
+/* ---- Seasonal Experience Dashboard helpers ---- */
+
+/** Human-readable timezone, e.g. "Pakistan Time (UTC+5)" — no raw IANA id. */
+export function humanTimezone(timeZone: string | null | undefined, date = new Date()): string {
+  const tz = timeZone || browserTimezone();
+  try {
+    const parts = new Intl.DateTimeFormat("en", {
+      timeZone: tz, timeZoneName: "long",
+    }).formatToParts(date);
+    let name = parts.find((p) => p.type === "timeZoneName")?.value ?? tz;
+    name = name.replace(/ (Standard|Daylight) Time$/, " Time");
+    const off = new Intl.DateTimeFormat("en", {
+      timeZone: tz, timeZoneName: "shortOffset",
+    }).formatToParts(date).find((p) => p.type === "timeZoneName")?.value ?? "";
+    const utc = off.replace("GMT", "UTC");
+    return utc && utc !== "UTC" ? `${name} (${utc})` : name;
+  } catch { return tz; }
+}
+
+/** Start/end of the season containing `date` for this country. */
+export function seasonWindow(countryCode: string | null | undefined, date: Date):
+  { season: Season; start: Date; end: Date } {
+  const season = seasonFor(countryCode, date);
+  const y = date.getFullYear(), m = date.getMonth(); // 0-based
+  if (season === "tropical") return { season, start: new Date(y, 0, 1), end: new Date(y, 11, 31) };
+  // Meteorological seasons start Mar/Jun/Sep/Dec (north); flipped south.
+  // Meteorological season containing this month starts Mar/Jun/Sep/Dec.
+  const startMonth = m === 11 || m < 2 ? 11 : m < 5 ? 2 : m < 8 ? 5 : 8;
+  const startYear = m < 2 ? y - 1 : y;
+  const start = new Date(startYear, startMonth, 1);
+  const end = new Date(startYear, startMonth + 3, 0);
+  return { season, start, end };
+}
+
+const DESCRIPTIONS: [RegExp, string][] = [
+  [/ramadan/, "A month of fasting, reflection and community. Lantern and crescent decorations with a Ramadan greeting."],
+  [/eid/, "Festive celebration marking the end of a holy period, with joyful decorations and an Eid greeting."],
+  [/new-year/, "Ring in the new year with fireworks, confetti and a Happy New Year greeting."],
+  [/independence|national-day/, "National celebration with flag colours, festive effects and a patriotic greeting."],
+  [/christmas/, "Festive winter celebration with snow, warm lights and a Merry Christmas greeting."],
+  [/halloween/, "Spooky autumn fun with pumpkins and a Halloween greeting."],
+  [/thanksgiving/, "A harvest-season day of gratitude with autumn decorations."],
+  [/easter/, "Spring celebration with pastel colours and an Easter greeting."],
+  [/bonfire/, "Bonfire Night fireworks and autumn sparkle."],
+  [/holi/, "Festival of colours with bright, joyful effects."],
+  [/diwali/, "Festival of lights with warm lamps and sparkle."],
+];
+export function occasionDescription(o: Occasion): string {
+  for (const [re, text] of DESCRIPTIONS) if (re.test(o.id)) return text;
+  return `Seasonal celebration with decorations and the greeting “${o.greeting}”.`;
+}
+
+export interface CalendarEntry {
+  occasion: Occasion;
+  start: Date; end: Date;
+  state: "active" | "upcoming";
+  /** Days until it starts (0 while active). */
+  daysRemaining: number;
+  /** Days left including today while active, else null. */
+  daysLeft: number | null;
+  userEnabled: boolean;
+  description: string;
+}
+/** Full dynamic calendar for a country: active first, then upcoming by
+    start date. Computed from the occasion calendar + local date — nothing
+    hardcoded per country. Disabled-by-user entries are included flagged,
+    so the UI can show status; filter on userEnabled for the timeline. */
+export function calendarEntries(countryCode: string | null | undefined, date: Date,
+  occasions: Occasion[] = BUILTIN_OCCASIONS, disabledIds: string[] = []): CalendarEntry[] {
+  const cc = (countryCode ?? "").toUpperCase();
+  const today = startOfDay(date).getTime();
+  const out: CalendarEntry[] = [];
+  for (const o of occasions) {
+    if (!o.enabled) continue;
+    if (o.country_code !== "*" && o.country_code.toUpperCase() !== cc) continue;
+    // Next window that hasn't ended yet (this year or next).
+    let found: { start: Date; end: Date } | null = null;
+    for (const year of [date.getFullYear() - 1, date.getFullYear(), date.getFullYear() + 1]) {
+      const w = occasionWindow(o, year);
+      if (w && w.end.getTime() >= today) { found = w; break; }
+    }
+    if (!found) continue;
+    const active = today >= found.start.getTime();
+    out.push({
+      occasion: o, start: found.start, end: found.end,
+      state: active ? "active" : "upcoming",
+      daysRemaining: active ? 0 : Math.round((found.start.getTime() - today) / dayMs),
+      daysLeft: active ? Math.round((found.end.getTime() - today) / dayMs) + 1 : null,
+      userEnabled: !disabledIds.includes(o.id),
+      description: occasionDescription(o),
+    });
+  }
+  return out.sort((a, b) =>
+    Number(b.state === "active") - Number(a.state === "active")
+    || a.start.getTime() - b.start.getTime());
+}
+
+export const formatDateRange = (start: Date, end: Date): string => {
+  const f = (d: Date) => d.toLocaleDateString(undefined,
+    { day: "numeric", month: "short", year: "numeric" });
+  return start.getTime() === end.getTime() ? f(start) : `${f(start)} – ${f(end)}`;
+};

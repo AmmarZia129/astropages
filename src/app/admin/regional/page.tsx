@@ -10,8 +10,9 @@ import { countryByCode, flagEmoji, isValidCountryCode } from "@/lib/regional/cou
 import { seasonalExperience, type Occasion } from "@/lib/regional/seasonal";
 import {
   adminDeleteOccasion, adminSaveOccasion, demoMode, fetchCountryDistribution,
-  fetchOccasions, type CountryCount,
+  fetchLocationAnalytics, fetchOccasions, type CountryCount,
 } from "@/lib/regional/data";
+import { seasonalActivity, type LocationAnalytics } from "@/lib/regional/location";
 
 /* Regional Management: aggregate country distribution (counts only — no IPs
    are stored anywhere), detection controls, occasion CRUD over the built-in
@@ -25,6 +26,8 @@ export default function AdminRegionalPage() {
   const { settings, refreshPlatform } = useApp();
   const toast = useToast();
   const [dist, setDist] = useState<CountryCount[] | null>(null);
+  const [loc, setLoc] = useState<LocationAnalytics | null>(null);
+  const [locError, setLocError] = useState("");
   const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [error, setError] = useState("");
   const [detection, setDetection] = useState(true);
@@ -41,6 +44,8 @@ export default function AdminRegionalPage() {
     try {
       const [d, o] = await Promise.all([fetchCountryDistribution(), fetchOccasions()]);
       setDist(d); setOccasions(o);
+      try { setLoc(await fetchLocationAnalytics()); setLocError(""); }
+      catch (e: any) { setLocError(e.message); }
     } catch (e: any) { setError(e.message); }
   }, []);
   useEffect(() => { void load(); }, [load]);
@@ -135,6 +140,71 @@ export default function AdminRegionalPage() {
           </Btn>
         </Card>
       </div>
+
+      <Card className="p-5">
+        <h3 className="font-display font-bold mb-1">Location analytics (aggregate)</h3>
+        <p className="text-xs text-muted-foreground mb-4">
+          Consented visitor locations, counts only — individual coordinates are
+          never shown. GPS is rounded to ~100 m; IP location is approximate
+          city-level. {demoMode ? "Demo mode shows fictional aggregates." : ""}
+        </p>
+        {locError
+          ? <EmptyState title="Location analytics unavailable"
+              body={`Has migration 0009_visitor_location.sql run? (${locError})`} />
+          : !loc
+            ? <LoadingRows rows={3} />
+            : loc.total === 0
+              ? <EmptyState title="No visitor locations yet"
+                  body="Counts appear as visitors consent to location personalization." />
+              : (
+              <div className="grid lg:grid-cols-2 gap-5">
+                <div>
+                  <h4 className="text-sm font-semibold mb-2">Visitors by country ({loc.total} total)</h4>
+                  <BarChart label="Visitors by country" items={loc.by_country.map((d) => ({
+                    label: `${d.country_code ? flagEmoji(d.country_code) + " " : ""}${d.country_name}`,
+                    count: Number(d.visitors),
+                  }))} />
+                  <h4 className="text-sm font-semibold mt-4 mb-2">Detection method</h4>
+                  <BarChart label="GPS versus IP detection" items={[
+                    { label: "GPS (consented)", count: loc.by_method.gps },
+                    { label: "Approximate (IP)", count: loc.by_method.ip },
+                  ]} />
+                </div>
+                <div className="space-y-4 text-sm">
+                  <div>
+                    <h4 className="font-semibold mb-1.5">Top regions &amp; cities</h4>
+                    {loc.by_region.length || loc.by_city.length ? (
+                      <ul className="space-y-1 text-muted-foreground">
+                        {loc.by_region.slice(0, 5).map((r, i) => (
+                          <li key={`r${i}`}>{flagEmoji(r.country_code)} {r.region} — {r.visitors}</li>))}
+                        {loc.by_city.slice(0, 5).map((c, i) => (
+                          <li key={`c${i}`}>{flagEmoji(c.country_code)} {c.city} — {c.visitors}</li>))}
+                      </ul>
+                    ) : <p className="text-muted-foreground">No region/city data yet.</p>}
+                  </div>
+                  <div>
+                    <h4 className="font-semibold mb-1.5">Recently detected countries</h4>
+                    <ul className="space-y-1 text-muted-foreground">
+                      {loc.recent_countries.map((r) => (
+                        <li key={r.country_code}>
+                          {flagEmoji(r.country_code)} {r.country_name} ·{" "}
+                          {new Date(r.last_seen).toLocaleDateString()}
+                        </li>))}
+                    </ul>
+                  </div>
+                  <div>
+                    <h4 className="font-semibold mb-1.5">Seasonal experience activity (today)</h4>
+                    <ul className="space-y-1 text-muted-foreground">
+                      {seasonalActivity(loc.by_country, new Date(), occasions).map((s) => (
+                        <li key={s.country_code}>
+                          {s.emoji} {flagEmoji(s.country_code)} {s.country_name} — {s.season}
+                          {" "}· {s.visitors} visitor{s.visitors === 1 ? "" : "s"}
+                        </li>))}
+                    </ul>
+                  </div>
+                </div>
+              </div>)}
+      </Card>
 
       <Card className="p-5 space-y-4">
         <h3 className="font-display font-bold">Preview a country&apos;s seasonal experience</h3>

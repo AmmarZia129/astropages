@@ -10,6 +10,7 @@ import { Btn, Field, Logo, inputCls, useToast } from "@/components/ui/ui";
 import PortfolioView from "@/components/templates/PortfolioView";
 import CountrySelect from "@/components/regional/CountrySelect";
 import { fetchDetectedCountry } from "@/lib/regional/data";
+import { storedDetectedCountry } from "@/lib/regional/location-client";
 import { SAMPLE } from "@/types";
 
 const registerSchema = authSchema.extend({
@@ -73,6 +74,9 @@ export default function RegisterPage() {
   const [detected, setDetected] = useState(false);
   useEffect(() => {
     let alive = true;
+    // Consented stored detection (GPS beats IP) preselects instantly.
+    const stored = storedDetectedCountry();
+    if (stored) { setCountry(stored); setCountrySource("ip_detected"); setDetected(true); setDetecting(false); return; }
     fetchDetectedCountry().then((d) => {
       if (!alive) return;
       if (d.code) { setCountry(d.code); setCountrySource(d.source === "ip_detected" ? "ip_detected" : "user_selected"); setDetected(d.source === "ip_detected"); }

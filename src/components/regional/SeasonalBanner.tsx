@@ -6,6 +6,9 @@ import { useApp } from "@/lib/store";
 import { flagEmoji, resolveCountryPreference } from "@/lib/regional/countries";
 import { browserTimezone, localDateInTimezone, seasonalExperience, type Occasion } from "@/lib/regional/seasonal";
 import { fetchDetectedCountry, fetchOccasions } from "@/lib/regional/data";
+import { storedDetectedCountry } from "@/lib/regional/location-client";
+import { effectForOccasion, effectForSeason } from "@/lib/regional/effects";
+import SeasonalEffects from "./SeasonalEffects";
 
 /* Subtle seasonal greeting for dashboard + landing. Saved country preference
    always wins; detection only fills the gap for visitors. Dismissible per
@@ -19,7 +22,11 @@ export default function SeasonalBanner({ variant = "dashboard" }: { variant?: "d
 
   useEffect(() => { void fetchOccasions().then(setOccasions).catch(() => setOccasions([])); }, []);
   useEffect(() => {
-    if (!regional.countryCode) void fetchDetectedCountry().then((d) => setDetected(d.code));
+    if (regional.countryCode) return; // saved preference always wins
+    // Consented stored detection (GPS beats IP) first, then live IP lookup.
+    const stored = storedDetectedCountry();
+    if (stored) { setDetected(stored); return; }
+    void fetchDetectedCountry().then((d) => setDetected(d.code));
   }, [regional.countryCode]);
 
   const resolved = resolveCountryPreference({
@@ -44,7 +51,9 @@ export default function SeasonalBanner({ variant = "dashboard" }: { variant?: "d
   return (
     <div role="status"
       className={`relative overflow-hidden rounded-2xl border border-accent/25 bg-gradient-to-r from-accent/10 via-violet2/10 to-transparent px-5 py-4 ${variant === "landing" ? "mx-auto max-w-7xl mt-6" : "mb-6"}`}>
-      <div className="flex items-start gap-3.5 pr-8">
+      <SeasonalEffects density={0.55}
+        spec={occ?.active ? effectForOccasion(occ.occasion) : effectForSeason(exp.season)} />
+      <div className="relative flex items-start gap-3.5 pr-8">
         <span aria-hidden="true" className="text-2xl leading-none mt-0.5">{exp.emoji}</span>
         <div className="min-w-0">
           <p className="font-display font-bold text-mist">

@@ -134,6 +134,11 @@ Environment variables:
      admin overrides, regional detection settings, distribution RPC, and
      signup country/timezone capture. See "Country detection & regional
      seasonal experience" below.
+   - [`0009_visitor_location.sql`](supabase/migrations/0009_visitor_location.sql)
+     — `visitor_locations` (one row per anonymous visitor, linked to the
+     account on login) + admin aggregate RPC. Writes are server-only via
+     `/api/geo/location` (needs `SUPABASE_SERVICE_ROLE_KEY` in Vercel env);
+     RLS lets users read/delete only their own linked row.
 4. **Auth settings.** Dashboard → *Authentication* → *URL Configuration*:
    - *Site URL*: your production URL (or `http://localhost:3000` while
      developing).
@@ -574,17 +579,49 @@ untrusted plain text (no HTML/scripts ever render).
   `x-vercel-ip-country` header **server-side only and only on Vercel**
   (`VERCEL=1`) — off-platform the header is ignored so it cannot be spoofed.
   Detection failure never blocks registration; the user can always change it.
-- **Privacy:** only the chosen country preference is stored
+- **Privacy:** the chosen country preference is stored on the profile
   (`profiles.country_code/name/source/updated_at`, plus `timezone` and
-  `regional_prefs`). IP addresses and precise location are never stored,
-  logged, or shown. Country is a personalization preference, not proof of
-  citizenship or residence, and nothing is inferred about beliefs — every
-  celebration can be switched off per user.
+  `regional_prefs`). IP addresses are never stored, logged, or shown.
+  Country is a personalization preference, not proof of citizenship or
+  residence, and nothing is inferred about beliefs — every celebration can
+  be switched off per user.
+- **Automatic location detection** (`src/lib/regional/location.ts`,
+  `LocationConsent` card, `/api/geo/location`): on first visit a one-time,
+  non-blocking consent card offers **Allow location** (browser GPS — the
+  prompt is only ever triggered by that explicit click, never
+  automatically), **Use approximate** (city-level IP location from Vercel
+  geo headers, derived server-side), or **Not now**. Any choice is
+  remembered; prompts never repeat and browsing is never blocked. GPS
+  coordinates are rounded to 3 decimals (~100 m) before storage; country
+  naming uses a bundled offline nearest-centroid lookup (no external
+  geocoding service — region/city are known only for IP detection, and
+  border areas may name a neighbouring country, which the user can always
+  override with their saved country). One `visitor_locations` row per
+  anonymous visitor UUID (localStorage), upserted — refreshes never
+  duplicate — refreshed at most daily, linked to the account on
+  login/registration, and IP data never overwrites a GPS record younger
+  than 30 days. Detected country feeds the seasonal banner for anonymous
+  visitors and registration preselection; a saved country preference
+  always wins. Users can view/delete stored location and turn detection
+  off in **Settings → Regional Preferences**. Admins see aggregates only
+  (below) — never individual coordinates.
 - **Saved preference wins:** detection only supplies a default; a saved
   country is never overridden by later IP detection. Existing users get an
-  optional prompt on the dashboard and can set it in
-  **Dashboard → Settings → Regional Preferences** (with browser IANA time
-  zone, manually correctable; seasonal dates use the local calendar date).
+  optional prompt on the dashboard.
+- **Seasonal Experience Dashboard** (**Dashboard → Settings → Regional
+  Preferences**): status at a glance (based in + human-readable time zone
+  e.g. "Pakistan Time (UTC+5)", seeing now, coming next, effects on/off,
+  Automatic mode), location row with small Change Location / time-zone
+  correction actions (no giant dropdowns by default), an active-experience
+  hero with real animated effects, a dynamic upcoming-celebrations timeline
+  (expected start/end dates, days remaining, greeting + decorations —
+  computed from the calendar + local date, never hardcoded), celebration
+  preference cards with explanations and toggles, and **Preview** buttons
+  that overlay the actual effects (snowfall, fireworks/confetti, Ramadan
+  lanterns/crescent, Eid festive, national colours) temporarily without
+  activating anything or changing preferences. Effects are a reusable
+  canvas component (`SeasonalEffects`, also used by the seasonal banner)
+  and respect `prefers-reduced-motion`.
 - **Seasonal Experience Engine** (`src/lib/regional/seasonal.ts`):
   hemisphere-aware seasons (Australia is summer in December; equatorial
   countries are tropical), plus a centralized occasion calendar — PK
@@ -595,14 +632,20 @@ untrusted plain text (no HTML/scripts ever render).
   A subtle, dismissible greeting banner shows on the dashboard and landing;
   public portfolio pages are unaffected.
 - **Admin → Regional Management** (`/admin/regional`): aggregate users-by-
-  country counts (no IPs), enable/disable detection, fallback country,
-  occasion CRUD (fixed/range/lunar/computed, greetings, enable/disable —
-  overrides over the built-in calendar in `regional_occasions`), and a
-  country/date preview. All writes are server-authorized RPCs, audit-logged.
-- **Migration:** run `supabase/migrations/0008_country_seasonal.sql` after
-  0001–0007. Non-destructive; before it runs, detection still preselects at
-  registration and built-in occasions still render, but saving a country to
-  the profile and admin occasion overrides need the migration.
+  country counts (no IPs), **Location analytics** (visitors by
+  country/region/city, GPS-vs-IP split, recently detected countries,
+  current seasonal experience per country — counts only), enable/disable
+  detection, fallback country, occasion CRUD (fixed/range/lunar/computed,
+  greetings, enable/disable — overrides over the built-in calendar in
+  `regional_occasions`), and a country/date preview. All writes are
+  server-authorized RPCs, audit-logged.
+- **Migrations:** run `supabase/migrations/0008_country_seasonal.sql` after
+  0001–0007, then `0009_visitor_location.sql`. Non-destructive; before
+  0008 runs, detection still preselects at registration and built-in
+  occasions still render, but saving a country to the profile and admin
+  occasion overrides need it. Before 0009 runs (or without
+  `SUPABASE_SERVICE_ROLE_KEY`), location storage honestly no-ops and
+  seasonal personalization falls back to live IP country detection.
 
 ## Costs and limits
 

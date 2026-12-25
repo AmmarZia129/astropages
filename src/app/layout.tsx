@@ -3,6 +3,7 @@ import type {Metadata} from "next";
 import {ThemeProvider} from "next-themes";
 import {AppProvider} from "@/lib/store";
 import {ToastProvider} from "@/components/ui/ui";
+import LocationConsent from "@/components/regional/LocationConsent";
 export const metadata:Metadata={title:"AstroPages — Your portfolio. Your identity.",description:"Create, customize and publish your professional portfolio in minutes. No coding required."};
 export default function RootLayout({children}:{children:React.ReactNode}){
  /* next-themes injects a blocking script that applies the saved/system
@@ -10,7 +11,7 @@ export default function RootLayout({children}:{children:React.ReactNode}){
     the class it sets on <html>. Default for new visitors: system. */
  return <html lang="en" suppressHydrationWarning><body>
    <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey="astropages:theme">
-     <AppProvider><ToastProvider>{children}</ToastProvider></AppProvider>
+     <AppProvider><ToastProvider>{children}<LocationConsent /></ToastProvider></AppProvider>
    </ThemeProvider>
  </body></html>;
 }
