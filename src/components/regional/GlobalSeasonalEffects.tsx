@@ -77,7 +77,7 @@ export default function GlobalSeasonalEffects() {
     catch { setDismissedKey(null); }
   }, [greetKey]);
 
-  if (!ready) return null; // avoid flashing effects before the toggle loads
+  if (!ready || !regional.specialEffects) return null; // homepage-only; OFF hides effects + greeting // avoid flashing effects before the toggle loads
   return (
     <>
       {active.spec && <SeasonalEffects spec={active.spec} global />}

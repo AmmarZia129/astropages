@@ -12,6 +12,7 @@ import PortfolioView from "@/components/templates/PortfolioView";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import {demoForTemplate} from "@/lib/personas";
 import Showcase,{AnnouncementBar} from "@/components/Showcase";
+import GlobalSeasonalEffects from "@/components/regional/GlobalSeasonalEffects";
 
 const FEATURED=TEMPLATES.filter(t=>["cyber-neon","astro-minimal","bento-grid","creative-studio"].includes(t.id));
 const DEMO_CHIP = "Demo mode — connect Supabase for real accounts";
@@ -160,6 +161,7 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-ink font-sans text-mist">
+      <GlobalSeasonalEffects />
       <AnnouncementBar />
       <Nav />
       <main>
