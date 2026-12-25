@@ -159,6 +159,6 @@ export default function SeasonalEffects({ spec, density = 1, global = false }:
   return <canvas ref={ref} aria-hidden="true"
     style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
     className={global
-      ? "pointer-events-none fixed inset-0 z-[5] h-full w-full"
+      ? "pointer-events-none fixed inset-0 z-[45] h-full w-full"
       : "pointer-events-none absolute inset-0 h-full w-full"} />;
 }

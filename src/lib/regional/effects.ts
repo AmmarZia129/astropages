@@ -48,7 +48,7 @@ export interface EffectSpec {
 
 const CONFIGS: Record<EffectKind, EffectConfig> = {
   // Snow: clear 0–20vh, fade 20–30vh, invisible below 30vh.
-  snow:      { enabled: true, count: 90, particleDensity: 1, speed: 1, animationSpeed: 1, opacity: 0.85, size: [1, 3.2], movement: "fall", duration: 0, mobileDensity: 0.45, regionHeight: 0.30, fadeStart: 0.20, fadeEnd: 0.30, position: "top" },
+  snow:      { enabled: true, count: 140, particleDensity: 1, speed: 1, animationSpeed: 1, opacity: 0.95, size: [1.4, 4], movement: "fall", duration: 0, mobileDensity: 0.65, regionHeight: 0.30, fadeStart: 0.20, fadeEnd: 0.30, position: "top" },
   // New Year: upper 25% only, never full-screen.
   fireworks: { enabled: true, count: 70, particleDensity: 1, speed: 1, animationSpeed: 1, opacity: 0.9, size: [2, 4.5], movement: "burst", duration: 6, mobileDensity: 0.5, regionHeight: 0.25, fadeStart: 0.15, fadeEnd: 0.25, position: "top" },
   // Ramadan: lanterns near top corners/header, particles in upper region.
