@@ -1,11 +1,11 @@
 "use client";
-import React,{useEffect,useRef,useState} from "react";
+import React,{useEffect,useLayoutEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {useTheme} from "next-themes";
 import {Orbit,Sun,Moon,Monitor,Check,X} from "lucide-react";
 import {useApp} from "@/lib/store";
 import type {ThemePreference} from "@/types";
-import {TUTORIAL_KEY,initialStep,nextStep,scrollProgress,brandingTransform,type TutorialStep} from "@/lib/theme-tutorial";
+import {TUTORIAL_KEY,initialStep,nextStep,scrollProgress,brandingTransform,centerOffset,type TutorialStep} from "@/lib/theme-tutorial";
 
 const OPTS:{id:ThemePreference;label:string;Icon:any}[]=[
  {id:"light",label:"Light theme",Icon:Sun},
@@ -23,16 +23,31 @@ export default function HomeBranding(){
  const [mounted,setMounted]=useState(false);
  const [step,setStep]=useState<TutorialStep>("done");
  const [progress,setProgress]=useState(0);
+ const [offset,setOffset]=useState(0);
  const wrapRef=useRef<HTMLDivElement>(null);
  const btnRefs=useRef<(HTMLButtonElement|null)[]>([]);
  const reduced=typeof window!=="undefined"&&window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
  const name=settings.general.name||"AstroPages";
  const split=name.length>5?Math.ceil(name.length/2):name.length;
 
+ useLayoutEffect(()=>{
+  const measure=()=>{const el=wrapRef.current,parent=el?.parentElement;if(!el||!parent)return;
+   const actions=parent.querySelector<HTMLElement>("[data-nav-actions]");
+   const links=parent.querySelector<HTMLElement>("[data-nav-links]");
+   let limit=parent.clientWidth;
+   if(actions)limit=Math.min(limit,actions.offsetLeft);
+   if(links&&links.offsetWidth>0)limit=Math.min(limit,links.offsetLeft);
+   setOffset(centerOffset(parent.clientWidth,el.offsetLeft,el.offsetWidth,limit));};
+  measure();
+  const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
+  if(ro&&wrapRef.current?.parentElement)ro.observe(wrapRef.current.parentElement);
+  window.addEventListener("resize",measure);
+  return ()=>{ro?.disconnect();window.removeEventListener("resize",measure)};
+ },[]);
  useEffect(()=>{setMounted(true);
   try{setStep(initialStep(localStorage.getItem(TUTORIAL_KEY)==="1"))}catch{}
   let raf=0;
-  const onScroll=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>setProgress(scrollProgress(window.scrollY)))};
+  const onScroll=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const p=scrollProgress(window.scrollY);setProgress(reduced?(p>0.5?1:0):p)})};
   onScroll();window.addEventListener("scroll",onScroll,{passive:true});
   return ()=>{window.removeEventListener("scroll",onScroll);cancelAnimationFrame(raf)};
  },[]);
@@ -56,18 +71,17 @@ export default function HomeBranding(){
  };
  return (
   <div ref={wrapRef} className="relative shrink-0 will-change-transform"
-    style={{transform:brandingTransform(progress,reduced),transformOrigin:"left center",
-      transition:reduced?"none":"transform 400ms cubic-bezier(.22,1,.36,1)"}}>
+    style={{transform:brandingTransform(progress,offset,reduced),transformOrigin:"left center"}}>
    <div className="flex items-center gap-2">
     <button type="button" onClick={toggle} aria-haspopup="menu" aria-expanded={open}
       aria-label="Change theme" title="Change theme"
-      className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent to-violet2 text-ink outline-none transition focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${step==="logo"?"shadow-[0_0_0_3px_rgba(57,213,255,.55),0_0_18px_rgba(57,213,255,.5)]":""}`}>
+      className={`grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-accent to-violet2 text-ink outline-none transition focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 ${step==="logo"?"shadow-[0_0_0_3px_rgba(57,213,255,.55),0_0_18px_rgba(57,213,255,.5)]":""}`}>
       {settings.branding.logo_url
-        ?<img src={settings.branding.logo_url} alt="" className="h-10 w-10 rounded-xl object-contain"/>
+        ?<img src={settings.branding.logo_url} alt="" className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl object-contain"/>
         :<Orbit size={21}/>}
     </button>
     <Link href="/" aria-label={`${name} home`}
-      className="hidden font-display text-lg font-bold tracking-tight text-foreground min-[430px]:inline">
+      className="whitespace-nowrap font-display text-[17px] font-bold tracking-tight text-foreground sm:text-lg">
       {name.slice(0,split)}<span className="text-accent">{name.slice(split)}</span>
     </Link>
    </div>
