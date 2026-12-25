@@ -9,7 +9,26 @@ import { shapeLocationAnalytics, type LocationAnalytics } from "./location";
 export const demoMode = !supabaseConfigured;
 const DEMO_KEY = "astropages:regional-occasions";
 
+/* Occasion config is cached briefly so the global effects layer does not
+   hit the DB on every navigation; admin edits invalidate the cache and
+   propagate within the TTL without a redeploy. */
+let occasionsCache: { at: number; value: Occasion[] } | null = null;
+let occasionsInflight: Promise<Occasion[]> | null = null;
+const OCCASIONS_TTL_MS = 5 * 60 * 1000;
+export function invalidateOccasionsCache(): void { occasionsCache = null; }
+
 export async function fetchOccasions(): Promise<Occasion[]> {
+  if (occasionsCache && Date.now() - occasionsCache.at < OCCASIONS_TTL_MS)
+    return occasionsCache.value;
+  if (occasionsInflight) return occasionsInflight;
+  occasionsInflight = (async () => {
+    const value = await fetchOccasionsUncached();
+    occasionsCache = { at: Date.now(), value };
+    return value;
+  })().finally(() => { occasionsInflight = null; });
+  return occasionsInflight;
+}
+async function fetchOccasionsUncached(): Promise<Occasion[]> {
   if (demoMode) {
     try {
       const raw = localStorage.getItem(DEMO_KEY);
@@ -23,13 +42,16 @@ export async function fetchOccasions(): Promise<Occasion[]> {
   return mergeOccasions((data ?? []) as Partial<Occasion>[]);
 }
 
-export interface DetectedCountry { code: string | null; source: "ip_detected" | "fallback" | null }
+export interface DetectedCountry {
+  code: string | null; source: "ip_detected" | "fallback" | null;
+  region?: string | null; city?: string | null;
+}
 export async function fetchDetectedCountry(): Promise<DetectedCountry> {
   try {
     const r = await fetch("/api/geo/country", { cache: "no-store" });
     if (!r.ok) return { code: null, source: null };
     const j = await r.json();
-    return { code: j.country ?? null, source: j.source ?? null };
+    return { code: j.country ?? null, source: j.source ?? null, region: j.region ?? null, city: j.city ?? null };
   } catch { return { code: null, source: null }; }
 }
 
@@ -59,24 +81,28 @@ export async function adminSaveOccasion(o: Partial<Occasion> & { id: string }): 
     try { rows = JSON.parse(localStorage.getItem(DEMO_KEY) ?? "[]"); } catch { rows = []; }
     rows = [...rows.filter((r) => r.id !== o.id), o];
     localStorage.setItem(DEMO_KEY, JSON.stringify(rows));
+    invalidateOccasionsCache();
     return;
   }
   const sb = browserClient();
   if (!sb) throw new Error("Supabase is not configured.");
   const { error } = await sb.rpc("admin_upsert_occasion", { p_occasion: o });
   if (error) throw new Error(error.message);
+  invalidateOccasionsCache();
 }
 export async function adminDeleteOccasion(id: string): Promise<void> {
   if (demoMode) {
     let rows: Partial<Occasion>[] = [];
     try { rows = JSON.parse(localStorage.getItem(DEMO_KEY) ?? "[]"); } catch { rows = []; }
     localStorage.setItem(DEMO_KEY, JSON.stringify(rows.filter((r) => r.id !== id)));
+    invalidateOccasionsCache();
     return;
   }
   const sb = browserClient();
   if (!sb) throw new Error("Supabase is not configured.");
   const { error } = await sb.rpc("admin_delete_occasion", { p_id: id });
   if (error) throw new Error(error.message);
+  invalidateOccasionsCache();
 }
 
 /* Location analytics: aggregates only (counts by country/region/city,

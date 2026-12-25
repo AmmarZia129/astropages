@@ -13,6 +13,7 @@ import {
   fetchLocationAnalytics, fetchOccasions, type CountryCount,
 } from "@/lib/regional/data";
 import { seasonalActivity, type LocationAnalytics } from "@/lib/regional/location";
+import { EFFECT_KINDS, effectForOccasion, isEffectKind } from "@/lib/regional/effects";
 
 /* Regional Management: aggregate country distribution (counts only — no IPs
    are stored anywhere), detection controls, occasion CRUD over the built-in
@@ -31,6 +32,7 @@ export default function AdminRegionalPage() {
   const [occasions, setOccasions] = useState<Occasion[]>([]);
   const [error, setError] = useState("");
   const [detection, setDetection] = useState(true);
+  const [seasonal, setSeasonal] = useState(true);
   const [fallback, setFallback] = useState<string | null>(null);
   const [form, setForm] = useState<Occasion | null>(null);
   const [busy, setBusy] = useState(false);
@@ -51,6 +53,7 @@ export default function AdminRegionalPage() {
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
     setDetection(settings.regional?.detection_enabled !== false);
+    setSeasonal(settings.regional?.seasonal_enabled !== false);
     setFallback(settings.regional?.fallback_country || null);
   }, [settings.regional]);
 
@@ -58,7 +61,7 @@ export default function AdminRegionalPage() {
     setBusy(true);
     try {
       await adminActions.setSetting("regional",
-        { detection_enabled: detection, fallback_country: fallback ?? "" },
+        { detection_enabled: detection, fallback_country: fallback ?? "", seasonal_enabled: seasonal },
         "Regional detection settings");
       await refreshPlatform();
       toast("Regional settings saved (audit-logged).");
@@ -121,12 +124,22 @@ export default function AdminRegionalPage() {
         </Card>
 
         <Card className="p-5 space-y-4">
-          <h3 className="font-display font-bold">Detection controls</h3>
+          <h3 className="font-display font-bold">Detection &amp; seasonal controls</h3>
           <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
             <input type="checkbox" checked={detection} className="w-4 h-4 accent-violet-600"
               onChange={(e) => setDetection(e.target.checked)} />
             Enable automatic country detection at registration
           </label>
+          <label className="flex items-center gap-2.5 text-sm font-medium cursor-pointer">
+            <input type="checkbox" checked={seasonal} className="w-4 h-4 accent-violet-600"
+              onChange={(e) => setSeasonal(e.target.checked)} />
+            Enable seasonal effects &amp; greetings site-wide
+          </label>
+          <p className="text-xs text-muted-foreground">
+            Global switch for the automatic seasonal layer. Each user can also
+            turn visuals off in Settings → Appearance → Special Effects.
+            Changes apply without a redeploy.
+          </p>
           <div>
             <span className="block text-sm font-medium mb-1.5">Fallback country</span>
             <CountrySelect value={fallback} onChange={setFallback} />
@@ -136,7 +149,7 @@ export default function AdminRegionalPage() {
             </span>
           </div>
           <Btn onClick={() => void saveDetection()} disabled={busy}>
-            <Save size={15} />{busy ? "Saving…" : "Save detection settings"}
+            <Save size={15} />{busy ? "Saving…" : "Save regional settings"}
           </Btn>
         </Card>
       </div>
@@ -239,7 +252,7 @@ export default function AdminRegionalPage() {
           <table className="w-full text-sm min-w-[640px]">
             <thead><tr className="text-left text-xs uppercase tracking-wider text-muted-foreground border-b border-border">
               <th className="py-2 pr-3">Occasion</th><th className="py-2 pr-3">Country</th>
-              <th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Greeting</th>
+              <th className="py-2 pr-3">Type</th><th className="py-2 pr-3">Effect</th><th className="py-2 pr-3">Greeting</th>
               <th className="py-2 pr-3">Status</th><th className="py-2">Actions</th>
             </tr></thead>
             <tbody>
@@ -250,6 +263,8 @@ export default function AdminRegionalPage() {
                   <td className="py-2.5 pr-3">{o.country_code === "*" ? "🌐 Everywhere"
                     : `${flagEmoji(o.country_code)} ${countryByCode(o.country_code)?.name ?? o.country_code}`}</td>
                   <td className="py-2.5 pr-3 capitalize">{o.kind}{o.approximate ? " (approx.)" : ""}</td>
+                  <td className="py-2.5 pr-3">{effectForOccasion(o).label}
+                    {o.effect ? <span className="block text-xs text-muted-foreground">admin-set</span> : null}</td>
                   <td className="py-2.5 pr-3">{o.greeting}</td>
                   <td className="py-2.5 pr-3"><Badge tone={o.enabled ? "green" : "red"}>{o.enabled ? "Enabled" : "Disabled"}</Badge></td>
                   <td className="py-2.5 whitespace-nowrap">
@@ -260,7 +275,7 @@ export default function AdminRegionalPage() {
                   </td>
                 </tr>
               ))}
-              {!shown.length && <tr><td colSpan={6} className="py-6 text-center text-muted-foreground">No occasions match.</td></tr>}
+              {!shown.length && <tr><td colSpan={7} className="py-6 text-center text-muted-foreground">No occasions match.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -321,7 +336,30 @@ export default function AdminRegionalPage() {
                   <option value="thanksgiving">Thanksgiving (4th Thu of Nov)</option>
                 </select></label>
             )}
-            <label className="block text-sm font-medium">Lead days (banner appears early)
+            <label className="block text-sm font-medium">Visual effect
+              <select value={form.effect ?? ""} className={`${inputClsAdmin} w-full mt-1.5`}
+                onChange={(e) => setForm({ ...form,
+                  effect: isEffectKind(e.target.value) ? e.target.value : null })}>
+                <option value="">Automatic (by occasion)</option>
+                {EFFECT_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+              </select></label>
+            <label className="block text-sm font-medium">Particle count (blank = default)
+              <input type="number" min={0} max={220}
+                value={form.effect_config?.count ?? ""}
+                onChange={(e) => setForm({ ...form, effect_config: {
+                  ...(form.effect_config ?? {}),
+                  ...(e.target.value === "" ? {} : { count: Number(e.target.value) }),
+                } })}
+                className={`${inputClsAdmin} w-full mt-1.5`} /></label>
+            <label className="block text-sm font-medium">Effect opacity 0.1–1 (blank = default)
+              <input type="number" min={0.1} max={1} step={0.05}
+                value={form.effect_config?.opacity ?? ""}
+                onChange={(e) => setForm({ ...form, effect_config: {
+                  ...(form.effect_config ?? {}),
+                  ...(e.target.value === "" ? {} : { opacity: Number(e.target.value) }),
+                } })}
+                className={`${inputClsAdmin} w-full mt-1.5`} /></label>
+            <label className="block text-sm font-medium">Lead days (admin preview only)
               <input type="number" min={0} max={60} value={form.lead_days ?? 0}
                 onChange={(e) => setForm({ ...form, lead_days: Number(e.target.value) })}
                 className={`${inputClsAdmin} w-full mt-1.5`} /></label>

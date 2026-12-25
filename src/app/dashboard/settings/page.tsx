@@ -15,7 +15,7 @@ const fmt = (iso: string | null) => {
 };
 
 export default function SettingsPage() {
-  const { user, plan, role, proExpires, data, setData, demo, setDemoPlan, signOut, settings } = useApp();
+  const { user, plan, role, proExpires, data, setData, demo, setDemoPlan, signOut, settings, regional, setSpecialEffects } = useApp();
   const toast = useToast();
   const router = useRouter();
   const [name, setName] = useState(data.name);
@@ -87,6 +87,21 @@ export default function SettingsPage() {
             <p className="text-sm text-muted2 mt-0.5">Theme for the AstroPages app. Your published portfolio keeps its own appearance, set in Appearance.</p>
           </div>
           <ThemeToggle />
+          <div className="flex items-start justify-between gap-4 pt-4 border-t border-border">
+            <div>
+              <p className="text-sm font-semibold text-mist" id="special-effects-label">Special Effects</p>
+              <p className="text-sm text-muted2 mt-0.5">
+                Enjoy automatic seasonal decorations across AstroPages.
+              </p>
+            </div>
+            <button type="button" role="switch" aria-checked={regional.specialEffects}
+              aria-labelledby="special-effects-label"
+              onClick={() => void setSpecialEffects(!regional.specialEffects)}
+              className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${regional.specialEffects ? "bg-accent" : "bg-muted"}`}>
+              <span aria-hidden="true"
+                className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${regional.specialEffects ? "left-6" : "left-1"}`} />
+            </button>
+          </div>
         </Card>
 
         <RegionalSettings />

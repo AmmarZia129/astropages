@@ -12,7 +12,6 @@ import PortfolioView from "@/components/templates/PortfolioView";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import {demoForTemplate} from "@/lib/personas";
 import Showcase,{AnnouncementBar} from "@/components/Showcase";
-import SeasonalBanner from "@/components/regional/SeasonalBanner";
 
 const FEATURED=TEMPLATES.filter(t=>["cyber-neon","astro-minimal","bento-grid","creative-studio"].includes(t.id));
 const DEMO_CHIP = "Demo mode — connect Supabase for real accounts";
@@ -164,7 +163,6 @@ export default function LandingPage() {
       <AnnouncementBar />
       <Nav />
       <main>
-        <div className="px-5"><SeasonalBanner variant="landing" /></div>
         {/* Hero */}
         <section className="relative overflow-hidden">
           <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(900px 500px at 80% -10%, rgba(57,213,255,.16), transparent), radial-gradient(700px 450px at 5% 10%, rgba(139,92,246,.18), transparent)" }} />

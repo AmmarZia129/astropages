@@ -129,6 +129,8 @@ Environment variables:
      usage/settings tables and limit RPCs.
    - [`0007_astro_ai_branding.sql`](supabase/migrations/0007_astro_ai_branding.sql)
      — Astro AI white-label status (no provider/model exposed to users).
+   - [`0010_global_seasonal_effects.sql`](supabase/migrations/0010_global_seasonal_effects.sql)
+     — occasion effect type/config overrides + global seasonal switch.
    - [`0008_country_seasonal.sql`](supabase/migrations/0008_country_seasonal.sql)
      — country preference columns on `profiles`, `regional_occasions`
      admin overrides, regional detection settings, distribution RPC, and
@@ -583,8 +585,8 @@ untrusted plain text (no HTML/scripts ever render).
   (`profiles.country_code/name/source/updated_at`, plus `timezone` and
   `regional_prefs`). IP addresses are never stored, logged, or shown.
   Country is a personalization preference, not proof of citizenship or
-  residence, and nothing is inferred about beliefs — every celebration can
-  be switched off per user.
+  residence, and nothing is inferred about beliefs. Visuals are controlled
+  by one toggle: **Settings → Appearance → Special Effects** (default on).
 - **Automatic location detection** (`src/lib/regional/location.ts`,
   `LocationConsent` card, `/api/geo/location`): on first visit a one-time,
   non-blocking consent card offers **Allow location** (browser GPS — the
@@ -600,7 +602,7 @@ untrusted plain text (no HTML/scripts ever render).
   anonymous visitor UUID (localStorage), upserted — refreshes never
   duplicate — refreshed at most daily, linked to the account on
   login/registration, and IP data never overwrites a GPS record younger
-  than 30 days. Detected country feeds the seasonal banner for anonymous
+  than 30 days. Detected country feeds the global seasonal layer for anonymous
   visitors and registration preselection; a saved country preference
   always wins. Users can view/delete stored location and turn detection
   off in **Settings → Regional Preferences**. Admins see aggregates only
@@ -608,20 +610,33 @@ untrusted plain text (no HTML/scripts ever render).
 - **Saved preference wins:** detection only supplies a default; a saved
   country is never overridden by later IP detection. Existing users get an
   optional prompt on the dashboard.
-- **Seasonal Experience Dashboard** (**Dashboard → Settings → Regional
-  Preferences**): status at a glance (based in + human-readable time zone
-  e.g. "Pakistan Time (UTC+5)", seeing now, coming next, effects on/off,
-  Automatic mode), location row with small Change Location / time-zone
-  correction actions (no giant dropdowns by default), an active-experience
-  hero with real animated effects, a dynamic upcoming-celebrations timeline
-  (expected start/end dates, days remaining, greeting + decorations —
-  computed from the calendar + local date, never hardcoded), celebration
-  preference cards with explanations and toggles, and **Preview** buttons
-  that overlay the actual effects (snowfall, fireworks/confetti, Ramadan
-  lanterns/crescent, Eid festive, national colours) temporarily without
-  activating anything or changing preferences. Effects are a reusable
-  canvas component (`SeasonalEffects`, also used by the seasonal banner)
-  and respect `prefers-reduced-motion`.
+- **Global automatic seasonal effects** (`GlobalSeasonalEffects`, mounted
+  once in the root layout): a fixed, pointer-events-none canvas overlay +
+  one small dismissible greeting pill on **every** route — landing,
+  dashboard, settings, templates, editor, preview, and published public
+  portfolios — surviving client-side navigation with no duplicates. Country
+  comes from the saved preference (signed in) or IP detection (anonymous);
+  browser IANA timezone gives the local date; effects activate/deactivate
+  automatically (live occasion beats season; lead windows never greet
+  early). **Boundaries:** every effect is confined to the top of the
+  viewport — snow clear 0–20vh fading 20–30vh and invisible below,
+  New Year fireworks/confetti upper 25%, Ramadan lanterns at the top
+  corners, Eid golden particles low-density, leaves/petals fading within
+  30%, summer glow at the top edge only — via per-particle opacity by
+  height plus a gradient mask, so there is no visible boundary line and
+  content below is always clear. Snow adapts contrast for light/dark;
+  mobile gets reduced density and a slightly shorter region; animation
+  pauses when the tab is hidden and `prefers-reduced-motion` renders a
+  static frame. The **Special Effects** toggle (Settings → Appearance,
+  default on) removes visuals immediately (greeting may stay), persists in
+  `profiles.regional_prefs.special_effects` when signed in and in
+  localStorage for anonymous visitors (preserved on sign-in unless the
+  account already has a preference), and re-enabling activates the current
+  effect without a refresh. **Regional Preferences** is deliberately
+  minimal: country + flag, region when available, human-readable timezone,
+  one short greeting (plus change-location and location-data privacy
+  controls) — no calendars, countdowns, previews, or per-celebration
+  toggles.
 - **Seasonal Experience Engine** (`src/lib/regional/seasonal.ts`):
   hemisphere-aware seasons (Australia is summer in December; equatorial
   countries are tropical), plus a centralized occasion calendar — PK
@@ -629,18 +644,24 @@ untrusted plain text (no HTML/scripts ever render).
   (Easter computus, Bonfire Night, Christmas), IN (Holi, Diwali, 15 Aug),
   AE (Ramadan/Eid, 2 Dec), New Year everywhere, generic seasons elsewhere.
   Lunar/movable dates are approximate per-year estimates, labelled as such.
-  A subtle, dismissible greeting banner shows on the dashboard and landing;
-  public portfolio pages are unaffected.
+  Effect selection/config is centralized in `src/lib/regional/effects.ts`
+  (per-effect enabled, region height, fade start/end, density, speed,
+  opacity, position).
 - **Admin → Regional Management** (`/admin/regional`): aggregate users-by-
   country counts (no IPs), **Location analytics** (visitors by
   country/region/city, GPS-vs-IP split, recently detected countries,
   current seasonal experience per country — counts only), enable/disable
-  detection, fallback country, occasion CRUD (fixed/range/lunar/computed,
-  greetings, enable/disable — overrides over the built-in calendar in
-  `regional_occasions`), and a country/date preview. All writes are
-  server-authorized RPCs, audit-logged.
+  detection, fallback country, the **global seasonal system switch**,
+  occasion CRUD (fixed/range/lunar/computed, greetings, effect type +
+  particle/opacity tuning, enable/disable — overrides over the built-in
+  calendar in `regional_occasions`), and a country/date preview. Changes
+  propagate without a redeploy (occasion config cached ≤5 min client-side).
+  All writes are server-authorized RPCs, audit-logged.
 - **Migrations:** run `supabase/migrations/0008_country_seasonal.sql` after
-  0001–0007, then `0009_visitor_location.sql`. Non-destructive; before
+  0001–0007, then `0009_visitor_location.sql`, then
+  `0010_global_seasonal_effects.sql` (occasion `effect`/`effect_config`
+  columns + global seasonal switch seed; the Special Effects preference
+  needs no migration — it lives in `regional_prefs` JSONB). Non-destructive; before
   0008 runs, detection still preselects at registration and built-in
   occasions still render, but saving a country to the profile and admin
   occasion overrides need it. Before 0009 runs (or without

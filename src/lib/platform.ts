@@ -9,7 +9,7 @@ export interface PlatformSettings{
   plans:{pro_price_usd:number;free_features:string[];pro_features:string[]};
   platform:{registration_enabled:boolean;maintenance_mode:boolean;maintenance_message:string;default_theme:"light"|"dark"|"system"};
   showcase:{featured_portfolios_enabled:boolean;featured_templates_enabled:boolean};
-  regional:{detection_enabled:boolean;fallback_country:string};
+  regional:{detection_enabled:boolean;fallback_country:string;seasonal_enabled:boolean};
 }
 export const DEFAULT_SETTINGS:PlatformSettings={
   general:{name:"AstroPages",description:"Create, customize and publish your professional portfolio in minutes. No coding required.",contact_email:""},
@@ -21,7 +21,7 @@ export const DEFAULT_SETTINGS:PlatformSettings={
   platform:{registration_enabled:true,maintenance_mode:false,
     maintenance_message:"AstroPages is briefly down for maintenance. Please check back soon.",default_theme:"system"},
   showcase:{featured_portfolios_enabled:true,featured_templates_enabled:true},
-  regional:{detection_enabled:true,fallback_country:""},
+  regional:{detection_enabled:true,fallback_country:"",seasonal_enabled:true},
 };
 export type FeatureFlagKey="portfolio_reporting"|"user_feedback"|"featured_showcase"|"template_gallery"|"custom_domains"|"contact_form"|"portfolio_analytics"|"resume_builder"|"version_history";
 export const DEFAULT_FLAGS:Record<FeatureFlagKey,boolean>={

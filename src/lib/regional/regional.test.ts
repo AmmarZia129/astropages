@@ -4,7 +4,7 @@ import {
   parseDetectedCountry, resolveCountryPreference, searchCountries,
 } from "./countries";
 import {
-  easterSunday, localDateInTimezone, mergeOccasions, nextOccasion,
+  easterSunday, localDateInTimezone, mergeOccasions,
   occasionsFor, seasonFor, seasonalExperience, thanksgivingDay,
 } from "./seasonal";
 
@@ -100,9 +100,7 @@ describe("occasion date calculation", () => {
     expect(occasionsFor("GB", new Date(2026, 3, 5))[0].occasion.id).toBe("gb-easter");
     expect(occasionsFor("GB", new Date(2026, 10, 5))[0].occasion.id).toBe("gb-bonfire");
   });
-  it("user-disabled and admin-disabled occasions are hidden", () => {
-    expect(occasionsFor("PK", new Date(2026, 7, 14), undefined, ["pk-independence"])
-      .some((o) => o.occasion.id === "pk-independence")).toBe(false);
+  it("admin-disabled occasions are hidden", () => {
     const merged = mergeOccasions([{ id: "pk-independence", enabled: false }]);
     expect(occasionsFor("PK", new Date(2026, 7, 14), merged)
       .some((o) => o.occasion.id === "pk-independence")).toBe(false);
@@ -117,13 +115,17 @@ describe("occasion date calculation", () => {
     expect(exp.greeting).toBe("Jashn-e-Azadi Mubarak!");
     expect(occasionsFor("PK", new Date(2026, 2, 23), merged)[0].occasion.id).toBe("pk-custom");
   });
-  it("greeting falls back to season; next occasion crosses the year", () => {
+  it("greeting falls back to season (southern summer in December)", () => {
     const exp = seasonalExperience("AU", new Date(2026, 11, 25));
     expect(exp.season).toBe("summer");
     expect(exp.greeting).toContain("summer");
-    const next = nextOccasion("PK", new Date(2026, 11, 30));
-    expect(next?.occasion.id).toBe("global-new-year");
-    expect(next?.startsInDays).toBe(2);
+  });
+  it("lead-window occasions do not greet early", () => {
+    // Dec 30: New Year is inside its lead window but not live yet.
+    const exp = seasonalExperience("PK", new Date(2026, 11, 30));
+    expect(exp.occasion?.occasion.id).toBe("global-new-year");
+    expect(exp.occasion?.active).toBe(false);
+    expect(exp.greeting).toBe("Stay warm this winter.");
   });
 });
 

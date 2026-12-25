@@ -8,8 +8,9 @@ import {DEFAULT_FLAGS,DEFAULT_SETTINGS,mergeSettings,type FeatureFlagKey,type Pl
 import {browserClient,supabaseConfigured} from "@/lib/supabase/client";
 import {makeSnapshot,type Snapshot} from "@/lib/utilities/logic";
 import {countryByCode} from "@/lib/regional/countries";
+import {readLocalSpecialEffects,resolveSpecialEffectsPref,writeLocalSpecialEffects} from "@/lib/regional/effects";
 export type CountrySource="ip_detected"|"user_selected"|"admin_updated";
-export interface RegionalPrefs{countryCode:string|null;countrySource:CountrySource|null;timezone:string|null;disabledOccasions:string[]}
+export interface RegionalPrefs{countryCode:string|null;countrySource:CountrySource|null;timezone:string|null;specialEffects:boolean}
 export interface AppUser{id:string;email:string;name:string}
 export interface UpgradeReq{id:string;user_id:string;email?:string;method:string;note:string;status:"pending"|"approved"|"rejected";created_at:string;decided_at?:string|null;pro_expires_at?:string|null}
 interface Ctx{
@@ -23,7 +24,7 @@ interface Ctx{
  status:"active"|"suspended";settings:PlatformSettings;flags:Record<FeatureFlagKey,boolean>;
  refreshPlatform:()=>Promise<void>;
  regional:RegionalPrefs;saveCountry:(code:string,source?:CountrySource)=>Promise<string|null>;
- saveTimezone:(tz:string|null)=>Promise<void>;toggleOccasion:(id:string,enabled:boolean)=>Promise<void>;
+ saveTimezone:(tz:string|null)=>Promise<void>;setSpecialEffects:(on:boolean)=>Promise<void>;
 }
 const C=createContext<Ctx>(null as any);
 export const useApp=()=>useContext(C);
@@ -43,7 +44,7 @@ export function AppProvider({children}:{children:React.ReactNode}){
  const [data,setDataState]=useState<PortfolioData>(structuredClone(SAMPLE));
  const [saveState,setSaveState]=useState("Saved");const [myRequest,setMyRequest]=useState<UpgradeReq|null>(null);
  const [onboarded,setOnboardedState]=useState(false);
- const [regional,setRegional]=useState<RegionalPrefs>({countryCode:null,countrySource:null,timezone:null,disabledOccasions:[]});
+ const [regional,setRegional]=useState<RegionalPrefs>({countryCode:null,countrySource:null,timezone:null,specialEffects:true});
  const timer=useRef<any>(null);const dataRef=useRef(data);dataRef.current=data;const userRef=useRef(user);userRef.current=user;
  const baseUpdatedRef=useRef<string|null>(null);
  const persist=useCallback(async(d:PortfolioData,force=false):Promise<boolean>=>{
@@ -103,7 +104,13 @@ export function AppProvider({children}:{children:React.ReactNode}){
  useEffect(()=>{void refreshPlatform()},[refreshPlatform]);
  useEffect(()=>{(async()=>{
    if(demo){
-     setUser(read(LS.user,null));setRegional(read(LS.regional,regional));setPlan(read(LS.plan,"free"));setMyRequest(read(LS.req,null));setOnboardedState(read(LS.onb,false));
+     setUser(read(LS.user,null));
+     {const stored=read(LS.regional,null);
+      setRegional({countryCode:stored?.countryCode??null,countrySource:stored?.countrySource??null,
+        timezone:stored?.timezone??null,
+        specialEffects:resolveSpecialEffectsPref(
+          typeof stored?.specialEffects==="boolean"?stored.specialEffects:null,
+          readLocalSpecialEffects())});}setPlan(read(LS.plan,"free"));setMyRequest(read(LS.req,null));setOnboardedState(read(LS.onb,false));
      const d=read(LS.data,null);if(d)setDataState(normalizePortfolio(d));
      if(!read(LS.users,null))write(LS.users,[{id:"demo-user",email:"demo@astropages.example",name:"Alex Carter",plan:"free",role:"admin",status:"active"}]);
      setRole("admin");setReady(true);return;
@@ -111,12 +118,21 @@ export function AppProvider({children}:{children:React.ReactNode}){
    const sb=browserClient()!;
    const load=async()=>{
      const {data:{user:u}}=await sb.auth.getUser();
-     if(!u){setUser(null);setReady(true);return}
+     if(!u){setUser(null);
+       setRegional(r=>({...r,specialEffects:resolveSpecialEffectsPref(null,readLocalSpecialEffects())}));
+       setReady(true);return}
      setUser({id:u.id,email:u.email||"",name:(u.user_metadata?.name as string)||""});
      const {data:prof}=await sb.from("profiles").select("*").eq("id",u.id).single();
      if(prof){setPlan(prof.plan);setRole(prof.role);setStatus(prof.status??"active");sb.from("profiles").update({last_active_at:new Date().toISOString()}).eq("id",u.id).then(()=>{});setProExpires(prof.pro_expires_at);setOnboardedState(!!prof.onboarded);if(prof.theme_preference){setThemePreference(prof.theme_preference);setTheme(prof.theme_preference)}
+       const acctFx=typeof prof.regional_prefs?.special_effects==="boolean"
+         ? prof.regional_prefs.special_effects : null;
+       const fx=resolveSpecialEffectsPref(acctFx,readLocalSpecialEffects());
        setRegional({countryCode:prof.country_code??null,countrySource:prof.country_source??null,
-         timezone:prof.timezone??null,disabledOccasions:prof.regional_prefs?.disabled_occasions??[]})}
+         timezone:prof.timezone??null,specialEffects:fx});
+       /* Preserve an anonymous preference on sign-in when the account has
+          none saved yet. */
+       if(acctFx===null&&readLocalSpecialEffects()!==null)
+         sb.from("profiles").update({regional_prefs:{special_effects:fx}}).eq("id",u.id).then(()=>{});}
      const {data:pf}=await sb.from("portfolios").select("*").eq("user_id",u.id).maybeSingle();
      if(pf?.content){setDataState(normalizePortfolio(pf.content));baseUpdatedRef.current=pf.updated_at??null}
      const {data:req}=await sb.from("upgrade_requests").select("*").eq("user_id",u.id).order("created_at",{ascending:false}).limit(1).maybeSingle();
@@ -134,7 +150,7 @@ export function AppProvider({children}:{children:React.ReactNode}){
  const signUp=async(email:string,password:string,name:string,country?:{code:string;source:CountrySource})=>{
    const tz=(()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||null}catch{return null}})();
    if(country&&countryByCode(country.code)){
-     const rp:RegionalPrefs={countryCode:country.code.toUpperCase(),countrySource:country.source,timezone:tz,disabledOccasions:[]};
+     const rp:RegionalPrefs={countryCode:country.code.toUpperCase(),countrySource:country.source,timezone:tz,specialEffects:resolveSpecialEffectsPref(null,readLocalSpecialEffects())};
      setRegional(rp);write(LS.regional,rp);
    }
    if(demo){const u={id:"demo-"+Date.now(),email,name};write(LS.user,u);setUser(u);const d=emptyPortfolio(name);d.email=email;setDataState(d);write(LS.data,d);write(LS.onb,false);setOnboardedState(false);return null}
@@ -154,7 +170,7 @@ export function AppProvider({children}:{children:React.ReactNode}){
    const {error}=await sb.from("profiles").update({
      country_code:c?c.code:null,country_name:c?c.name:null,
      country_source:next.countrySource,country_updated_at:new Date().toISOString(),
-     timezone:next.timezone,regional_prefs:{disabled_occasions:next.disabledOccasions},
+     timezone:next.timezone,regional_prefs:{special_effects:next.specialEffects},
    }).eq("id",u.id);
    return error?error.message:null;
  };
@@ -163,10 +179,12 @@ export function AppProvider({children}:{children:React.ReactNode}){
    return saveRegional({...regional,countryCode:code.toUpperCase(),countrySource:source});
  };
  const saveTimezone=async(tz:string|null)=>{await saveRegional({...regional,timezone:tz})};
- const toggleOccasion=async(id:string,enabled:boolean)=>{
-   const disabled=enabled?regional.disabledOccasions.filter(x=>x!==id)
-     :[...new Set([...regional.disabledOccasions,id])];
-   await saveRegional({...regional,disabledOccasions:disabled});
+ /* The one Special Effects toggle: local persistence always (anonymous
+    visitors), plus the Supabase profile when signed in. State updates
+    immediately, so effects stop/start without a refresh. */
+ const setSpecialEffects=async(on:boolean)=>{
+   writeLocalSpecialEffects(on);
+   await saveRegional({...regional,specialEffects:on});
  };
  const signOut=async()=>{if(demo){localStorage.removeItem(LS.user);setUser(null);return}await browserClient()!.auth.signOut();setUser(null)};
  const reset=async(email:string)=>{if(demo)return null;const {error}=await browserClient()!.auth.resetPasswordForEmail(email,{redirectTo:location.origin+"/login"});return error?error.message:null};
@@ -213,6 +231,6 @@ export function AppProvider({children}:{children:React.ReactNode}){
    const sb=browserClient();const u=userRef.current;
    if(sb&&u)await sb.from("profiles").update({theme_preference:t}).eq("id",u.id);
  };
- return <C.Provider value={{ready,demo,user,plan,role,proExpires,data,setData,saveState,saveNow,signIn,signUp,signOut,reset,publish,unpublish,getPublic,submitUpgrade,myRequest,setDemoPlan,onboarded,setOnboarded,themePreference,saveThemePreference,status,settings,flags,refreshPlatform,regional,saveCountry,saveTimezone,toggleOccasion}}>{children}</C.Provider>;
+ return <C.Provider value={{ready,demo,user,plan,role,proExpires,data,setData,saveState,saveNow,signIn,signUp,signOut,reset,publish,unpublish,getPublic,submitUpgrade,myRequest,setDemoPlan,onboarded,setOnboarded,themePreference,saveThemePreference,status,settings,flags,refreshPlatform,regional,saveCountry,saveTimezone,setSpecialEffects}}>{children}</C.Provider>;
 }
 export const demoKeys=LS;export const demoRead=read;export const demoWrite=write;

@@ -25,7 +25,6 @@ import { useApp } from "@/lib/store";
 import { templateMeta } from "@/types";
 import { completion, readiness, readinessProgress } from "@/lib/utilities/logic";
 import ShareDialog from "@/components/share/ShareDialog";
-import SeasonalBanner from "@/components/regional/SeasonalBanner";
 import { fetchAnalytics, fetchMessages, type ContactMessage } from "@/lib/user/data";
 
 function Ring({ pct }: { pct: number }) {
@@ -131,7 +130,6 @@ export default function DashboardPage() {
       title="Overview"
       subtitle={data.name ? `Welcome back, ${data.name.split(" ")[0]}` : "Your portfolio at a glance"}
     >
-      <SeasonalBanner />
       {user && !regional.countryCode && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-border bg-card/80 px-5 py-4">
           <div className="flex-1 min-w-52">

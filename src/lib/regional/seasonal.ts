@@ -2,11 +2,14 @@
    regional calendar. Built-in occasions live here; admins can override or
    add occasions in the regional_occasions table (merged by id). Lunar /
    movable dates are approximate published estimates, configurable per year
-   and correctable by admins — never inferred from a user's beliefs, and
-   every occasion can be switched off by the user. */
+   and correctable by admins. Effects activate automatically; the user's
+   single Special Effects toggle (Settings → Appearance) turns visuals off. */
 import { countryByCode, hemisphereOf } from "./countries";
 
 export type Season = "winter" | "spring" | "summer" | "autumn" | "tropical";
+export type SeasonalEffectKind =
+  | "snow" | "fireworks" | "lanterns" | "festive" | "national"
+  | "leaves" | "petals" | "sparkles" | "sun";
 export interface Occasion {
   id: string;               // stable slug, e.g. "pk-independence"
   country_code: string;     // ISO alpha-2, or "*" for everywhere
@@ -19,6 +22,10 @@ export interface Occasion {
   dates?: Record<string, { start: string; end: string }>; // lunar: year -> ISO range
   greeting: string;
   emoji: string;
+  /** Admin-chosen effect override; null/undefined = automatic by occasion. */
+  effect?: SeasonalEffectKind | null;
+  /** Admin effect tuning (count/opacity/speed…), clamped in effects.ts. */
+  effect_config?: Record<string, number> | null;
   enabled: boolean;
   approximate?: boolean;
 }
@@ -108,11 +115,11 @@ export function seasonFor(countryCode: string | null | undefined, date: Date): S
     : north === "spring" ? "autumn" : "spring";
 }
 export const SEASON_META: Record<Season, { label: string; emoji: string; greeting: string }> = {
-  winter: { label: "Winter", emoji: "❄️", greeting: "Stay warm this winter" },
-  spring: { label: "Spring", emoji: "🌸", greeting: "Happy spring" },
-  summer: { label: "Summer", emoji: "☀️", greeting: "Enjoy the summer" },
-  autumn: { label: "Autumn", emoji: "🍂", greeting: "Happy autumn" },
-  tropical: { label: "Tropical season", emoji: "🌴", greeting: "Warm greetings" },
+  winter: { label: "Winter", emoji: "❄️", greeting: "Stay warm this winter." },
+  spring: { label: "Spring", emoji: "🌸", greeting: "Happy spring." },
+  summer: { label: "Summer", emoji: "☀️", greeting: "Enjoy the summer." },
+  autumn: { label: "Autumn", emoji: "🍂", greeting: "Happy autumn." },
+  tropical: { label: "Tropical season", emoji: "🌴", greeting: "Warm greetings." },
 };
 
 /* Gregorian computus (Anonymous Gregorian algorithm). */
@@ -159,12 +166,12 @@ export function occasionWindow(o: Occasion, year: number): { start: Date; end: D
 
 export interface ActiveOccasion { occasion: Occasion; startsInDays: number; active: boolean }
 export function occasionsFor(countryCode: string | null | undefined, date: Date,
-  occasions: Occasion[] = BUILTIN_OCCASIONS, disabledIds: string[] = []): ActiveOccasion[] {
+  occasions: Occasion[] = BUILTIN_OCCASIONS): ActiveOccasion[] {
   const cc = (countryCode ?? "").toUpperCase();
   const today = startOfDay(date).getTime();
   const out: ActiveOccasion[] = [];
   for (const o of occasions) {
-    if (!o.enabled || disabledIds.includes(o.id)) continue;
+    if (!o.enabled) continue;
     if (o.country_code !== "*" && o.country_code.toUpperCase() !== cc) continue;
     for (const year of [date.getFullYear() - 1, date.getFullYear(), date.getFullYear() + 1]) {
       const w = occasionWindow(o, year);
@@ -183,25 +190,6 @@ export function occasionsFor(countryCode: string | null | undefined, date: Date,
     || Number(b.occasion.country_code !== "*") - Number(a.occasion.country_code !== "*")
     || a.startsInDays - b.startsInDays);
 }
-export function nextOccasion(countryCode: string | null | undefined, date: Date,
-  occasions: Occasion[] = BUILTIN_OCCASIONS, disabledIds: string[] = []):
-  { occasion: Occasion; startsInDays: number } | null {
-  const cc = (countryCode ?? "").toUpperCase();
-  const today = startOfDay(date).getTime();
-  let best: { occasion: Occasion; startsInDays: number } | null = null;
-  for (const o of occasions) {
-    if (!o.enabled || disabledIds.includes(o.id)) continue;
-    if (o.country_code !== "*" && o.country_code.toUpperCase() !== cc) continue;
-    for (const year of [date.getFullYear(), date.getFullYear() + 1]) {
-      const w = occasionWindow(o, year);
-      if (!w || w.start.getTime() <= today) continue;
-      const days = Math.round((w.start.getTime() - today) / dayMs);
-      if (!best || days < best.startsInDays) best = { occasion: o, startsInDays: days };
-      break;
-    }
-  }
-  return best;
-}
 
 export interface SeasonalExperience {
   country: { code: string; name: string } | null;
@@ -209,15 +197,18 @@ export interface SeasonalExperience {
   greeting: string; occasion: ActiveOccasion | null;
 }
 export function seasonalExperience(countryCode: string | null | undefined, date: Date,
-  occasions: Occasion[] = BUILTIN_OCCASIONS, disabledIds: string[] = []): SeasonalExperience {
+  occasions: Occasion[] = BUILTIN_OCCASIONS): SeasonalExperience {
   const season = seasonFor(countryCode, date);
   const meta = SEASON_META[season];
-  const [top] = occasionsFor(countryCode, date, occasions, disabledIds);
+  const [top] = occasionsFor(countryCode, date, occasions);
   const country = countryByCode(countryCode);
+  /* Greeting/emoji follow a live occasion only; an occasion inside its
+     lead window is reported (admin preview) but does not greet early. */
+  const live = top?.active ? top : null;
   return {
     country, season, seasonLabel: meta.label,
-    emoji: top?.occasion.emoji ?? meta.emoji,
-    greeting: top ? top.occasion.greeting : meta.greeting,
+    emoji: live?.occasion.emoji ?? meta.emoji,
+    greeting: live ? live.occasion.greeting : meta.greeting,
     occasion: top ?? null,
   };
 }
@@ -251,8 +242,6 @@ export function timezoneOptions(): string[] {
     "America/Los_Angeles", "Australia/Sydney", "Pacific/Auckland"];
 }
 
-/* ---- Seasonal Experience Dashboard helpers ---- */
-
 /** Human-readable timezone, e.g. "Pakistan Time (UTC+5)" — no raw IANA id. */
 export function humanTimezone(timeZone: string | null | undefined, date = new Date()): string {
   const tz = timeZone || browserTimezone();
@@ -269,87 +258,3 @@ export function humanTimezone(timeZone: string | null | undefined, date = new Da
     return utc && utc !== "UTC" ? `${name} (${utc})` : name;
   } catch { return tz; }
 }
-
-/** Start/end of the season containing `date` for this country. */
-export function seasonWindow(countryCode: string | null | undefined, date: Date):
-  { season: Season; start: Date; end: Date } {
-  const season = seasonFor(countryCode, date);
-  const y = date.getFullYear(), m = date.getMonth(); // 0-based
-  if (season === "tropical") return { season, start: new Date(y, 0, 1), end: new Date(y, 11, 31) };
-  // Meteorological seasons start Mar/Jun/Sep/Dec (north); flipped south.
-  // Meteorological season containing this month starts Mar/Jun/Sep/Dec.
-  const startMonth = m === 11 || m < 2 ? 11 : m < 5 ? 2 : m < 8 ? 5 : 8;
-  const startYear = m < 2 ? y - 1 : y;
-  const start = new Date(startYear, startMonth, 1);
-  const end = new Date(startYear, startMonth + 3, 0);
-  return { season, start, end };
-}
-
-const DESCRIPTIONS: [RegExp, string][] = [
-  [/ramadan/, "A month of fasting, reflection and community. Lantern and crescent decorations with a Ramadan greeting."],
-  [/eid/, "Festive celebration marking the end of a holy period, with joyful decorations and an Eid greeting."],
-  [/new-year/, "Ring in the new year with fireworks, confetti and a Happy New Year greeting."],
-  [/independence|national-day/, "National celebration with flag colours, festive effects and a patriotic greeting."],
-  [/christmas/, "Festive winter celebration with snow, warm lights and a Merry Christmas greeting."],
-  [/halloween/, "Spooky autumn fun with pumpkins and a Halloween greeting."],
-  [/thanksgiving/, "A harvest-season day of gratitude with autumn decorations."],
-  [/easter/, "Spring celebration with pastel colours and an Easter greeting."],
-  [/bonfire/, "Bonfire Night fireworks and autumn sparkle."],
-  [/holi/, "Festival of colours with bright, joyful effects."],
-  [/diwali/, "Festival of lights with warm lamps and sparkle."],
-];
-export function occasionDescription(o: Occasion): string {
-  for (const [re, text] of DESCRIPTIONS) if (re.test(o.id)) return text;
-  return `Seasonal celebration with decorations and the greeting “${o.greeting}”.`;
-}
-
-export interface CalendarEntry {
-  occasion: Occasion;
-  start: Date; end: Date;
-  state: "active" | "upcoming";
-  /** Days until it starts (0 while active). */
-  daysRemaining: number;
-  /** Days left including today while active, else null. */
-  daysLeft: number | null;
-  userEnabled: boolean;
-  description: string;
-}
-/** Full dynamic calendar for a country: active first, then upcoming by
-    start date. Computed from the occasion calendar + local date — nothing
-    hardcoded per country. Disabled-by-user entries are included flagged,
-    so the UI can show status; filter on userEnabled for the timeline. */
-export function calendarEntries(countryCode: string | null | undefined, date: Date,
-  occasions: Occasion[] = BUILTIN_OCCASIONS, disabledIds: string[] = []): CalendarEntry[] {
-  const cc = (countryCode ?? "").toUpperCase();
-  const today = startOfDay(date).getTime();
-  const out: CalendarEntry[] = [];
-  for (const o of occasions) {
-    if (!o.enabled) continue;
-    if (o.country_code !== "*" && o.country_code.toUpperCase() !== cc) continue;
-    // Next window that hasn't ended yet (this year or next).
-    let found: { start: Date; end: Date } | null = null;
-    for (const year of [date.getFullYear() - 1, date.getFullYear(), date.getFullYear() + 1]) {
-      const w = occasionWindow(o, year);
-      if (w && w.end.getTime() >= today) { found = w; break; }
-    }
-    if (!found) continue;
-    const active = today >= found.start.getTime();
-    out.push({
-      occasion: o, start: found.start, end: found.end,
-      state: active ? "active" : "upcoming",
-      daysRemaining: active ? 0 : Math.round((found.start.getTime() - today) / dayMs),
-      daysLeft: active ? Math.round((found.end.getTime() - today) / dayMs) + 1 : null,
-      userEnabled: !disabledIds.includes(o.id),
-      description: occasionDescription(o),
-    });
-  }
-  return out.sort((a, b) =>
-    Number(b.state === "active") - Number(a.state === "active")
-    || a.start.getTime() - b.start.getTime());
-}
-
-export const formatDateRange = (start: Date, end: Date): string => {
-  const f = (d: Date) => d.toLocaleDateString(undefined,
-    { day: "numeric", month: "short", year: "numeric" });
-  return start.getTime() === end.getTime() ? f(start) : `${f(start)} – ${f(end)}`;
-};
