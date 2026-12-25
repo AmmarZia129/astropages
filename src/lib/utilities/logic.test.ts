@@ -1,0 +1,179 @@
+import {describe, expect, it} from "vitest";
+import {
+  canUseTemplate,
+  completion,
+  isProActive,
+  makeSnapshot,
+  safeUrl,
+  slugify,
+  validateSlug,
+} from "./logic";
+import {SAMPLE, emptyPortfolio} from "@/types";
+
+describe("slugify", () => {
+  it("lowercases and hyphenates", () => {
+    expect(slugify("Ammar Zia")).toBe("ammar-zia");
+    expect(slugify("  Jane   Doe!! ")).toBe("jane-doe");
+  });
+  it("strips leading/trailing separators and collapses runs", () => {
+    expect(slugify("--Hello__World--")).toBe("hello-world");
+    expect(slugify("C++ Developer")).toBe("c-developer");
+  });
+  it("caps at 40 characters", () => {
+    expect(slugify("a".repeat(60))).toHaveLength(40);
+  });
+  it("returns empty for symbol-only input", () => {
+    expect(slugify("!!!")).toBe("");
+  });
+});
+
+describe("validateSlug", () => {
+  it("accepts valid slugs", () => {
+    expect(validateSlug("ammar-zia").ok).toBe(true);
+    expect(validateSlug("abc").ok).toBe(true);
+    expect(validateSlug("a1-b2-c3").ok).toBe(true);
+    expect(validateSlug("a".repeat(40)).ok).toBe(true);
+  });
+  it("rejects empty and too-short/too-long slugs", () => {
+    expect(validateSlug("").ok).toBe(false);
+    expect(validateSlug("ab").ok).toBe(false);
+    expect(validateSlug("a".repeat(41)).ok).toBe(false);
+  });
+  it("rejects reserved slugs", () => {
+    for (const reserved of ["admin", "dashboard", "login", "api", "www"]) {
+      const result = validateSlug(reserved);
+      expect(result.ok, reserved).toBe(false);
+      expect(result.error).toMatch(/reserved/i);
+    }
+    // "p" is also reserved, but the length check fires first.
+    expect(validateSlug("p").ok).toBe(false);
+  });
+  it("rejects bad characters and malformed hyphens", () => {
+    for (const bad of ["Ammar", "ammar_zia", "ammar zia", "-ammar", "ammar-", "ammar--zia", "ammar.zia", "ammar/zia"]) {
+      expect(validateSlug(bad).ok, bad).toBe(false);
+    }
+  });
+});
+
+describe("canUseTemplate", () => {
+  it("free plan can use free templates only", () => {
+    expect(canUseTemplate("free", "cyber")).toBe(true);
+    expect(canUseTemplate("free", "minimal")).toBe(true);
+    expect(canUseTemplate("free", "bento")).toBe(false);
+    expect(canUseTemplate("free", "executive")).toBe(false);
+  });
+  it("pro plan can use every template", () => {
+    expect(canUseTemplate("pro", "cyber")).toBe(true);
+    expect(canUseTemplate("pro", "minimal")).toBe(true);
+    expect(canUseTemplate("pro", "bento")).toBe(true);
+    expect(canUseTemplate("pro", "executive")).toBe(true);
+  });
+});
+
+describe("isProActive", () => {
+  const now = new Date("2026-12-25T12:00:00Z");
+  it("free plan is never pro, even with a future expiry", () => {
+    expect(isProActive("free", null, now)).toBe(false);
+    expect(isProActive("free", "2027-01-25T12:00:00Z", now)).toBe(false);
+  });
+  it("pro with no expiry is active", () => {
+    expect(isProActive("pro", null, now)).toBe(true);
+  });
+  it("pro with a future expiry is active", () => {
+    expect(isProActive("pro", "2027-01-24T12:00:00Z", now)).toBe(true);
+  });
+  it("pro with a past expiry is inactive", () => {
+    expect(isProActive("pro", "2026-12-24T12:00:00Z", now)).toBe(false);
+    expect(isProActive("pro", "2026-12-25T12:00:00Z", now)).toBe(false);
+  });
+});
+
+describe("completion", () => {
+  it("empty portfolio scores low", () => {
+    const empty = emptyPortfolio("");
+    // emptyPortfolio keeps the sample education entry; clear it for a true blank.
+    empty.education = [];
+    expect(completion(empty)).toBe(0);
+  });
+  it("sample portfolio is mostly complete but missing a photo", () => {
+    // Sample fills 9 of 10 checks (no photo).
+    expect(completion(structuredClone(SAMPLE))).toBe(90);
+  });
+  it("fully filled portfolio scores 100", () => {
+    const full = structuredClone(SAMPLE);
+    full.photo = "https://example.com/photo.jpg";
+    expect(completion(full)).toBe(100);
+  });
+  it("counts each filled section", () => {
+    const partial = emptyPortfolio("Test User");
+    partial.education = [];
+    partial.title = "Developer";
+    partial.slug = "test-user";
+    // name, title, slug = 3 of 10
+    expect(completion(partial)).toBe(30);
+  });
+});
+
+describe("makeSnapshot", () => {
+  it("marks the snapshot published with a timestamp", () => {
+    const draft = structuredClone(SAMPLE);
+    const now = new Date("2026-12-25T12:00:00Z");
+    const snap = makeSnapshot(draft, now);
+    expect(snap.slug).toBe("ammar-zia");
+    expect(snap.publishedAt).toBe(now.toISOString());
+    expect(snap.data.published).toBe(true);
+    expect(snap.data.publishedAt).toBe(now.toISOString());
+    // The draft itself is untouched.
+    expect(draft.published).toBe(false);
+    expect(draft.publishedAt).toBeNull();
+  });
+  it("is isolated from later draft edits (deep copy)", () => {
+    const draft = structuredClone(SAMPLE);
+    const snap = makeSnapshot(draft);
+    draft.name = "Changed Name";
+    draft.title = "Changed Title";
+    draft.skills.push("Rust");
+    draft.projects[0].title = "Changed Project";
+    draft.projects.push({id: "x", title: "New", description: "", image: "", technologies: [], url: "", repo: ""});
+    draft.education[0].institution = "Changed University";
+    draft.socials.github = "https://github.com/someone-else";
+    draft.appearance.accent = "#000000";
+    draft.appearance.hidden.push("skills");
+
+    expect(snap.data.name).toBe(SAMPLE.name);
+    expect(snap.data.title).toBe(SAMPLE.title);
+    expect(snap.data.skills).toEqual(SAMPLE.skills);
+    expect(snap.data.projects).toHaveLength(SAMPLE.projects.length);
+    expect(snap.data.projects[0].title).toBe(SAMPLE.projects[0].title);
+    expect(snap.data.education[0].institution).toBe(SAMPLE.education[0].institution);
+    expect(snap.data.socials.github).toBe(SAMPLE.socials.github);
+    expect(snap.data.appearance.accent).toBe(SAMPLE.appearance.accent);
+    expect(snap.data.appearance.hidden).toEqual([]);
+  });
+  it("rejects an invalid or reserved slug", () => {
+    const draft = structuredClone(SAMPLE);
+    draft.slug = "admin";
+    expect(() => makeSnapshot(draft)).toThrow(/reserved/i);
+    draft.slug = "";
+    expect(() => makeSnapshot(draft)).toThrow();
+  });
+});
+
+describe("safeUrl", () => {
+  it("allows http, https, mailto and empty", () => {
+    expect(safeUrl("")).toBe(true);
+    expect(safeUrl("https://github.com/AmmarZia129")).toBe(true);
+    expect(safeUrl("http://example.com/page")).toBe(true);
+    expect(safeUrl("mailto:hello@example.com")).toBe(true);
+  });
+  it("rejects script and data URLs", () => {
+    expect(safeUrl("javascript:alert(1)")).toBe(false);
+    expect(safeUrl("data:text/html,<script>alert(1)</script>")).toBe(false);
+    expect(safeUrl("vbscript:msgbox(1)")).toBe(false);
+  });
+  it("rejects relative and malformed URLs", () => {
+    expect(safeUrl("/relative/path")).toBe(false);
+    expect(safeUrl("example.com")).toBe(false);
+    expect(safeUrl("not a url")).toBe(false);
+  });
+});

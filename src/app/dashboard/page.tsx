@@ -1,0 +1,370 @@
+"use client";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
+import {
+  ArrowRight,
+  CheckCircle2,
+  Circle,
+  Copy,
+  Crown,
+  ExternalLink,
+  FolderGit2,
+  LayoutTemplate,
+  Loader2,
+  Palette,
+  PenLine,
+  Rocket,
+} from "lucide-react";
+import Shell from "@/components/dashboard/Shell";
+import PortfolioView from "@/components/templates/PortfolioView";
+import { Btn, Card, useToast } from "@/components/ui/ui";
+import { useApp } from "@/lib/store";
+import { TEMPLATES } from "@/types";
+import { completion } from "@/lib/utilities/logic";
+
+function Ring({ pct }: { pct: number }) {
+  const r = 34;
+  const c = 2 * Math.PI * r;
+  return (
+    <div className="relative w-24 h-24 shrink-0" role="img" aria-label={`Portfolio ${pct}% complete`}>
+      <svg viewBox="0 0 84 84" className="w-24 h-24 -rotate-90">
+        <circle cx="42" cy="42" r={r} fill="none" stroke="rgba(255,255,255,.1)" strokeWidth="8" />
+        <circle
+          cx="42" cy="42" r={r} fill="none" stroke="url(#ringGrad)" strokeWidth="8"
+          strokeLinecap="round" strokeDasharray={c}
+          strokeDashoffset={c - (pct / 100) * c}
+          className="transition-all duration-700"
+        />
+        <defs>
+          <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#39D5FF" />
+            <stop offset="100%" stopColor="#8B5CF6" />
+          </linearGradient>
+        </defs>
+      </svg>
+      <span className="absolute inset-0 grid place-items-center font-display font-extrabold text-xl">
+        {pct}%
+      </span>
+    </div>
+  );
+}
+
+export default function DashboardPage() {
+  const { data, plan, publish, unpublish, onboarded } = useApp();
+  const toast = useToast();
+  const [origin, setOrigin] = useState("");
+  const [publishing, setPublishing] = useState(false);
+  const [unpublishing, setUnpublishing] = useState(false);
+
+  useEffect(() => setOrigin(window.location.origin), []);
+
+  const pct = completion(data);
+  const template = TEMPLATES.find((t) => t.id === data.template);
+  const publicUrl = data.slug ? `${origin}/p/${data.slug}` : "";
+  const updated = data.updatedAt
+    ? new Date(data.updatedAt).toLocaleString(undefined, {
+        day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit",
+      })
+    : "—";
+
+  const checklist = [
+    { done: !!data.name && !!data.title, label: "Add your name and title", href: "/dashboard/editor" },
+    { done: !!data.photo, label: "Upload a profile photo", href: "/dashboard/editor" },
+    { done: !!data.intro, label: "Write your one-line intro", href: "/dashboard/editor" },
+    { done: !!data.about, label: "Write your About section", href: "/dashboard/editor" },
+    { done: data.skills.length > 0, label: "Add your skills", href: "/dashboard/editor" },
+    { done: data.education.length > 0, label: "Add your education", href: "/dashboard/editor" },
+    { done: data.projects.length > 0, label: "Add at least one project", href: "/dashboard/projects" },
+    {
+      done: !!(data.socials.github || data.socials.linkedin),
+      label: "Link GitHub or LinkedIn",
+      href: "/dashboard/editor",
+    },
+    { done: !!data.slug, label: "Choose your portfolio URL", href: "/dashboard/publishing" },
+    { done: data.published, label: "Publish your portfolio", href: "/dashboard/publishing" },
+  ];
+  const missing = checklist.filter((c) => !c.done);
+
+  async function copyUrl() {
+    if (!publicUrl) return;
+    try {
+      await navigator.clipboard.writeText(publicUrl);
+      toast("Public URL copied to clipboard.");
+    } catch {
+      toast("Copy failed — select the URL and copy it manually.", "err");
+    }
+  }
+
+  async function onPublish() {
+    setPublishing(true);
+    const err = await publish();
+    setPublishing(false);
+    if (err) toast(err, "err");
+    else toast(data.slug ? `Published — live at /p/${data.slug}` : "Published!");
+  }
+
+  async function onUnpublish() {
+    setUnpublishing(true);
+    await unpublish();
+    setUnpublishing(false);
+    toast("Unpublished. Your draft is safe in the editor.");
+  }
+
+  const actions = [
+    { href: "/dashboard/editor", label: "Edit portfolio", desc: "Name, story, skills & more", Icon: PenLine },
+    { href: "/dashboard/projects", label: "Manage projects", desc: `${data.projects.length} project${data.projects.length === 1 ? "" : "s"} so far`, Icon: FolderGit2 },
+    { href: "/dashboard/templates", label: "Change template", desc: template ? `Currently ${template.name}` : "Pick a look", Icon: LayoutTemplate },
+    { href: "/dashboard/appearance", label: "Appearance", desc: "Colours, fonts & sections", Icon: Palette },
+    { href: "/dashboard/publishing", label: "Publishing", desc: data.published ? "Live — manage your URL" : "Go live with your URL", Icon: Rocket },
+    ...(plan === "pro"
+      ? []
+      : [{ href: "/dashboard/upgrade", label: "Upgrade to Pro", desc: "Unlock every template", Icon: Crown }]),
+  ];
+
+  return (
+    <Shell
+      title="Overview"
+      subtitle={data.name ? `Welcome back, ${data.name.split(" ")[0]}` : "Your portfolio at a glance"}
+    >
+      {!onboarded && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-accent/30 bg-accent/10 px-5 py-4">
+          <div className="flex-1 min-w-52">
+            <p className="font-display font-bold">Finish your 5-step setup</p>
+            <p className="text-sm text-muted2 mt-0.5">
+              A guided pass through your details, story, skills, a project and a template.
+            </p>
+          </div>
+          <Btn href="/onboarding">
+            Continue setup <ArrowRight size={15} />
+          </Btn>
+        </div>
+      )}
+
+      <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
+        <div className="space-y-6 min-w-0">
+          {/* Status row */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Card className="p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted2">Status</p>
+              <p className="mt-2">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold ${
+                    data.published ? "bg-emerald-400/15 text-emerald-300" : "bg-amber-400/15 text-amber-200"
+                  }`}
+                >
+                  <span className={`w-2 h-2 rounded-full ${data.published ? "bg-emerald-400" : "bg-amber-400"}`} />
+                  {data.published ? "Published" : "Draft"}
+                </span>
+              </p>
+              <p className="text-xs text-muted2 mt-2.5 leading-relaxed">
+                {data.published && data.publishedAt
+                  ? `Live since ${new Date(data.publishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`
+                  : "Only you can see this draft."}
+              </p>
+            </Card>
+            <Card className="p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted2">Template</p>
+              <p className="font-display font-bold mt-2 leading-snug">{template?.name || data.template}</p>
+              <p className="text-xs text-muted2 mt-1.5">
+                <span className={`font-bold uppercase tracking-wider ${template?.plan === "pro" ? "text-violet-300" : "text-emerald-300"}`}>
+                  {template?.plan}
+                </span>{" "}
+                · your plan: <span className="uppercase font-semibold text-mist">{plan}</span>
+              </p>
+              <Link href="/dashboard/templates" className="inline-block text-xs font-semibold text-accent hover:underline mt-2">
+                Change template →
+              </Link>
+            </Card>
+            <Card className="p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted2">Projects</p>
+              <p className="font-display font-extrabold text-3xl mt-1.5">{data.projects.length}</p>
+              <p className="text-xs text-muted2 mt-1">
+                {data.skills.length} skill{data.skills.length === 1 ? "" : "s"} ·{" "}
+                {data.education.length} education entr{data.education.length === 1 ? "y" : "ies"}
+              </p>
+              <Link href="/dashboard/projects" className="inline-block text-xs font-semibold text-accent hover:underline mt-2">
+                {data.projects.length ? "Manage projects →" : "Add your first project →"}
+              </Link>
+            </Card>
+            <Card className="p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted2">Last updated</p>
+              <p className="font-display font-bold mt-2 leading-snug">{updated}</p>
+              <p className="text-xs text-muted2 mt-1.5 leading-relaxed">
+                Changes save automatically as you edit.
+              </p>
+            </Card>
+          </div>
+
+          {/* Completion + public URL */}
+          <Card className="p-6">
+            <div className="flex flex-wrap items-center gap-6">
+              <Ring pct={pct} />
+              <div className="flex-1 min-w-56">
+                <h2 className="font-display font-bold text-lg">
+                  {pct === 100
+                    ? "Your portfolio is complete 🎉"
+                    : pct >= 70
+                      ? "Almost there — a few touches left"
+                      : "Let's build your portfolio"}
+                </h2>
+                <div
+                  className="mt-3 h-2.5 rounded-full bg-white/10 overflow-hidden"
+                  role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}
+                  aria-label="Portfolio completion"
+                >
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-accent to-violet2 transition-all duration-700"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <p className="text-sm text-muted2 mt-2.5">
+                  {missing.length
+                    ? `${missing.length} step${missing.length === 1 ? "" : "s"} left: ${missing[0].label.toLowerCase()} next.`
+                    : "Everything's in place. Share your link with the world."}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 border-t border-white/10 pt-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted2">Public URL</p>
+              {data.slug ? (
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <code className="flex-1 min-w-52 truncate rounded-xl bg-ink/70 border border-white/10 px-3.5 py-2.5 text-sm text-accent">
+                    {publicUrl || `/p/${data.slug}`}
+                  </code>
+                  <Btn variant="ghost" onClick={() => void copyUrl()}>
+                    <Copy size={15} /> Copy
+                  </Btn>
+                  {data.published ? (
+                    <a
+                      href={`/p/${data.slug}`} target="_blank" rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-mist hover:bg-white/5 transition"
+                    >
+                      Visit <ExternalLink size={14} />
+                    </a>
+                  ) : (
+                    <span className="text-xs text-muted2">Publish to make this link live.</span>
+                  )}
+                </div>
+              ) : (
+                <p className="text-sm text-muted2 mt-2">
+                  No URL chosen yet.{" "}
+                  <Link href="/dashboard/publishing" className="text-accent font-semibold hover:underline">
+                    Pick your slug in Publishing →
+                  </Link>
+                </p>
+              )}
+              <div className="flex flex-wrap gap-3 mt-5">
+                <Btn onClick={() => void onPublish()} disabled={publishing}>
+                  {publishing ? <Loader2 size={15} className="animate-spin" /> : <Rocket size={15} />}
+                  {publishing ? "Publishing…" : data.published ? "Publish changes" : "Publish portfolio"}
+                </Btn>
+                {data.published && (
+                  <Btn variant="ghost" onClick={() => void onUnpublish()} disabled={unpublishing}>
+                    {unpublishing ? <Loader2 size={15} className="animate-spin" /> : null}
+                    {unpublishing ? "Unpublishing…" : "Unpublish"}
+                  </Btn>
+                )}
+                <Btn variant="ghost" href="/dashboard/editor">
+                  <PenLine size={15} /> Open editor
+                </Btn>
+              </div>
+            </div>
+          </Card>
+
+          {/* Checklist / empty-state prompts */}
+          <Card className="p-6">
+            <h2 className="font-display font-bold text-lg">
+              {missing.length ? "Next steps" : "All steps complete"}
+            </h2>
+            {missing.length ? (
+              <ul className="mt-4 space-y-1">
+                {checklist.map((c) => (
+                  <li key={c.label}>
+                    {c.done ? (
+                      <span className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted2">
+                        <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
+                        <span className="line-through decoration-white/30">{c.label}</span>
+                      </span>
+                    ) : (
+                      <Link
+                        href={c.href}
+                        className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-white/5 transition group"
+                      >
+                        <Circle size={18} className="text-muted2 shrink-0 group-hover:text-accent" />
+                        <span className="flex-1">{c.label}</span>
+                        <ArrowRight size={15} className="text-muted2 group-hover:text-accent" />
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm text-muted2 mt-3 leading-relaxed">
+                Name, story, skills, projects, links and a live URL — your portfolio is
+                ready to share on applications, LinkedIn and your CV.
+              </p>
+            )}
+          </Card>
+
+          {/* Quick actions */}
+          <div>
+            <h2 className="font-display font-bold text-lg mb-4">Quick actions</h2>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {actions.map(({ href, label, desc, Icon }) => (
+                <Link key={href} href={href} className="group">
+                  <Card className="p-5 h-full transition group-hover:border-accent/40 group-hover:-translate-y-0.5">
+                    <span className="grid place-items-center w-10 h-10 rounded-xl bg-gradient-to-br from-accent/25 to-violet2/25 text-accent">
+                      <Icon size={19} />
+                    </span>
+                    <p className="font-display font-bold mt-3">{label}</p>
+                    <p className="text-xs text-muted2 mt-1">{desc}</p>
+                  </Card>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Live preview */}
+        <div className="min-w-0">
+          <Card className="overflow-hidden xl:sticky xl:top-24">
+            <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-white/10">
+              <p className="font-display font-bold text-sm">Live preview</p>
+              <span
+                className={`rounded-full px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider ${
+                  data.published ? "bg-emerald-400/15 text-emerald-300" : "bg-amber-400/15 text-amber-200"
+                }`}
+              >
+                {data.published ? "Published" : "Draft"}
+              </span>
+            </div>
+            <div className="relative h-[460px] overflow-hidden bg-ink" aria-hidden="true">
+              <div className="absolute left-0 top-0 w-[900px] origin-top-left scale-[0.42] pointer-events-none">
+                <PortfolioView d={data} branding={false} />
+              </div>
+              <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-card to-transparent" />
+            </div>
+            <div className="flex flex-wrap gap-3 px-5 py-4 border-t border-white/10">
+              <Btn href="/dashboard/editor" className="flex-1">
+                <PenLine size={15} /> Edit
+              </Btn>
+              {data.published && data.slug ? (
+                <a
+                  href={`/p/${data.slug}`} target="_blank" rel="noreferrer"
+                  className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-white/15 px-4 py-2.5 text-sm font-semibold text-mist hover:bg-white/5 transition"
+                >
+                  View live <ExternalLink size={14} />
+                </a>
+              ) : (
+                <Btn variant="ghost" href="/dashboard/templates" className="flex-1">
+                  <LayoutTemplate size={15} /> Templates
+                </Btn>
+              )}
+            </div>
+          </Card>
+        </div>
+      </div>
+    </Shell>
+  );
+}

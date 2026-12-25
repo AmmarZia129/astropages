@@ -1,0 +1,2 @@
+import {Btn,Logo} from "@/components/ui/ui";
+export default function NotFound(){return <main className="min-h-screen grid place-items-center p-6"><div className="text-center"><div className="flex justify-center"><Logo/></div><h1 className="font-display text-5xl font-extrabold mt-8">404</h1><p className="text-muted2 mt-3">This page or portfolio does not exist, or it has not been published yet.</p><div className="mt-6"><Btn href="/">Back to AstroPages</Btn></div></div></main>}

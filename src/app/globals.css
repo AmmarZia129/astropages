@@ -1,0 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@600;700;800&family=Playfair+Display:wght@500;600;700&family=JetBrains+Mono:wght@400;600&display=swap");
+@tailwind base;@tailwind components;@tailwind utilities;
+html{scroll-behavior:smooth}body{background:#080D18;color:#F1F5F9;font-family:Inter,system-ui,sans-serif}
+::selection{background:rgba(57,213,255,.35)}
+input,textarea,select{color-scheme:dark}
