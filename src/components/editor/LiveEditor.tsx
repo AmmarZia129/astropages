@@ -10,6 +10,7 @@ import {
 import ImageUpload from "@/components/shared/ImageUpload";
 import PortfolioView, { GRADIENT_PRESETS } from "@/components/templates/PortfolioView";
 import Gallery from "@/components/templates/Gallery";
+import Reveal from "@/components/Reveal";
 import ShareDialog from "@/components/share/ShareDialog";
 import AiAssistant from "@/components/ai/AiAssistant";
 import AstroAiIcon from "@/components/ai/AstroAiIcon";
@@ -611,6 +612,7 @@ export default function LiveEditor() {
 
       <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] gap-6 items-start">
         <div className={`${mobileTab === "edit" ? "block" : "hidden"} lg:block min-w-0`}>
+          <Reveal type="left">
           <nav aria-label="Editor panels" className="flex gap-1.5 overflow-x-auto pb-2 mb-3">
             {TABS.map(t => (
               <button key={t.id} type="button" onClick={() => setTab(t.id)} aria-pressed={tab === t.id}
@@ -630,11 +632,14 @@ export default function LiveEditor() {
           <p className="text-xs text-muted2 mt-3">
             Draft edits autosave and never change your live portfolio until you publish.
           </p>
+          </Reveal>
         </div>
         <div className={`${mobileTab === "preview" ? "block" : "hidden"} lg:block min-w-0 lg:sticky lg:top-24`}>
+          <Reveal type="fade">
           <p className="text-sm font-semibold mb-2 inline-flex items-center gap-2">
             <Eye size={15} className="text-accent" />Live preview · {device}</p>
           {preview}
+          </Reveal>
         </div>
       </div>
 

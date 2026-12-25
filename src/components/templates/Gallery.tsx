@@ -7,6 +7,8 @@ import {canUseTemplate,filterTemplates} from "@/lib/utilities/logic";
 import {useApp} from "@/lib/store";
 import PortfolioView from "./PortfolioView";
 import {fetchPublicTemplateMeta,trackTemplateEvent} from "@/lib/admin/data";
+import Reveal from "@/components/Reveal";
+import {staggerDelay} from "@/lib/reveal";
 
 /** Actual rendered miniature of a template (scaled live PortfolioView,
  *  not a placeholder image). Persona sample content by default, or the
@@ -91,7 +93,7 @@ export default function Gallery({onUse,ownData=false}:{onUse:(t:TemplateMeta)=>v
    [registry,query,category,planFilter,toneFilter]);
  const selectCls="rounded-xl border border-border bg-card px-3 py-2 text-sm text-foreground";
  return <div>
-   <div className="flex flex-wrap items-center gap-3">
+   <Reveal type="rise"><div className="flex flex-wrap items-center gap-3">
      <label className="relative flex-1 min-w-[220px]">
        <span className="sr-only">Search templates by name</span>
        <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground"/>
@@ -106,13 +108,13 @@ export default function Gallery({onUse,ownData=false}:{onUse:(t:TemplateMeta)=>v
      <select id="tpl-tone" className={selectCls} value={toneFilter} onChange={e=>setToneFilter(e.target.value as any)}>
        <option value="all">Light & Dark</option><option value="light">Light</option><option value="dark">Dark</option>
      </select>
-   </div>
-   <div className="flex flex-wrap gap-2 mt-4" role="tablist" aria-label="Template categories">
+   </div></Reveal>
+   <Reveal type="rise" delay={staggerDelay(1)}><div className="flex flex-wrap gap-2 mt-4" role="tablist" aria-label="Template categories">
      {TEMPLATE_CATEGORIES.map(c=>(
        <button key={c} type="button" role="tab" aria-selected={category===c} onClick={()=>setCategory(c)}
          className={`rounded-full px-4 py-2 text-sm font-semibold transition ${category===c?"bg-gradient-to-r from-accent to-violet2 text-white shadow-glow":"border border-border text-muted-foreground hover:text-foreground hover:bg-muted/60"}`}>
          {c}</button>))}
-   </div>
+   </div></Reveal>
    <p className="text-sm text-muted-foreground mt-4" aria-live="polite">
      {list.length} template{list.length===1?"":"s"}{category!=="All"?` in ${category}`:""}</p>
    {list.length===0
@@ -123,11 +125,11 @@ export default function Gallery({onUse,ownData=false}:{onUse:(t:TemplateMeta)=>v
           onClick={()=>{setQuery("");setCategory("All");setPlanFilter("all");setToneFilter("all")}}>Clear filters</button>
       </div>
      :<div className="grid gap-5 mt-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-       {list.map(t=>{
+       {list.map((t,ti)=>{
          const usable=canUseTemplate(plan,t.id);
          const isCurrent=ownData&&current===t.id;
-         return <article key={t.id}
-           className={`group overflow-hidden rounded-2xl border bg-card shadow-card2 transition duration-300 hover:-translate-y-1.5 hover:shadow-glow ${isCurrent?"border-accent/60 ring-1 ring-accent/40":"border-border"}`}>
+         return <Reveal key={t.id} type="pop" delay={staggerDelay(ti%4)} className="h-full [&>*]:h-full"><article
+           className={`group h-full overflow-hidden rounded-2xl border bg-card shadow-card2 transition duration-300 hover:-translate-y-1.5 hover:shadow-glow ${isCurrent?"border-accent/60 ring-1 ring-accent/40":"border-border"}`}>
            <div className="relative">
              <TemplateThumb t={t} data={ownData?data:undefined}/>
              <span className={`absolute left-3 top-3 rounded-full px-2.5 py-1 text-[11px] font-bold backdrop-blur ${t.plan==="pro"?"bg-amber-400/90 text-amber-950":"bg-emerald-500/90 text-white"}`}>
@@ -154,7 +156,7 @@ export default function Gallery({onUse,ownData=false}:{onUse:(t:TemplateMeta)=>v
                  {!usable&&<Lock size={13}/>}{isCurrent?"In use":"Use Template"}</button>
              </div>
            </div>
-         </article>;
+         </article></Reveal>;
        })}
      </div>}
    {preview&&<TemplatePreviewModal t={preview} data={ownData?data:undefined}

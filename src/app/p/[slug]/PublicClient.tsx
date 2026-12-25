@@ -131,7 +131,7 @@ export default function PublicClient({ slug }: { slug: string }) {
           className="inline-flex items-center gap-1.5 rounded-full bg-black/55 text-white backdrop-blur px-4 py-2 text-sm font-semibold hover:bg-black/75">
           <Share2 size={15} />Share</button>
       </div>
-      <PortfolioView d={data} branding={branding} publicSlug={slug}
+      <PortfolioView animate d={data} branding={branding} publicSlug={slug}
         contactSlot={contactEnabled ? <ContactForm slug={slug} dark={darkForm} /> : undefined} />
       <ReportPortfolio slug={slug} />
       <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} data={data} url={publicUrl} />

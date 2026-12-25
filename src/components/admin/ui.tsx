@@ -3,16 +3,17 @@ import React,{useState} from "react";
 import {Loader2} from "lucide-react";
 import {Card,Skeleton} from "@/components/ui/ui";
 import type {DayPoint} from "@/lib/admin/logic";
+import Reveal from "@/components/Reveal";
 
 export const fmtDate=(iso?:string|null)=>iso?new Date(iso).toLocaleDateString(undefined,{year:"numeric",month:"short",day:"numeric"}):"—";
 export const fmtDateTime=(iso?:string|null)=>iso?new Date(iso).toLocaleString(undefined,{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):"—";
 
-export function StatCard({label,value,hint}:{label:string;value:React.ReactNode;hint?:string}){
- return <Card className="p-5">
+export function StatCard({label,value,hint,delay=0}:{label:string;value:React.ReactNode;hint?:string;delay?:number}){
+ return <Reveal type="pop" delay={delay} className="h-full [&>*]:h-full"><Card className="p-5 h-full">
    <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">{label}</p>
    <p className="mt-1.5 font-display text-3xl font-extrabold">{value}</p>
    {hint&&<p className="text-xs text-muted-foreground mt-1">{hint}</p>}
- </Card>;
+ </Card></Reveal>;
 }
 export function Badge({children,tone="muted"}:{children:React.ReactNode;tone?:string}){
  const tones:Record<string,string>={
@@ -151,8 +152,8 @@ export function DonutChart({parts,label}:{parts:{label:string;count:number;color
 }
 export const inputClsAdmin="rounded-xl border border-border bg-card px-3.5 py-2.5 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/20";
 export function TableWrap({children}:{children:React.ReactNode}){
- return <div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-card2">
-   <table className="w-full min-w-[760px] text-sm">{children}</table></div>;
+ return <Reveal type="fade"><div className="overflow-x-auto rounded-2xl border border-border bg-card shadow-card2">
+   <table className="w-full min-w-[760px] text-sm">{children}</table></div></Reveal>;
 }
 export const Th=({children}:{children?:React.ReactNode})=>
  <th className="text-left text-xs font-semibold uppercase tracking-wider text-muted-foreground px-4 py-3 border-b border-border">{children}</th>;

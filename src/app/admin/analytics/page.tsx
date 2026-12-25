@@ -1,5 +1,7 @@
 "use client";
 import React,{useCallback,useEffect,useState} from "react";
+import Reveal from "@/components/Reveal";
+import {staggerDelay} from "@/lib/reveal";
 import {Card} from "@/components/ui/ui";
 import {fetchStats,fetchTemplates,type AdminStats,type AdminTemplateRow} from "@/lib/admin/data";
 import {conversionRate,type DayPoint} from "@/lib/admin/logic";
@@ -32,12 +34,12 @@ export default function AnalyticsPage(){
      <RangeFilter value={days} onChange={setDays}/>
    </div>
    <section className="grid grid-cols-2 xl:grid-cols-4 gap-4">
-     <StatCard label="Total users" value={stats.total_users}/>
-     <StatCard label="Portfolios" value={stats.total_portfolios} hint={`${stats.published} published`}/>
-     <StatCard label="Page views" value={stats.total_views} hint="All published portfolios"/>
-     <StatCard label="Active users" value={stats.active_users_30d} hint="Last 30 days"/>
+     <StatCard delay={staggerDelay(0)} label="Total users" value={stats.total_users}/>
+     <StatCard delay={staggerDelay(1)} label="Portfolios" value={stats.total_portfolios} hint={`${stats.published} published`}/>
+     <StatCard delay={staggerDelay(2)} label="Page views" value={stats.total_views} hint="All published portfolios"/>
+     <StatCard delay={staggerDelay(3)} label="Active users" value={stats.active_users_30d} hint="Last 30 days"/>
    </section>
-   <section className="grid lg:grid-cols-2 gap-4">
+   <Reveal type="rise"><section className="grid lg:grid-cols-2 gap-4">
      <Card className="p-5"><h3 className="font-display font-bold mb-4">Registrations over time</h3>
        <LineChart points={series.registrations} label="Registrations"/></Card>
      <Card className="p-5"><h3 className="font-display font-bold mb-4">Portfolio creation over time</h3>
@@ -66,6 +68,6 @@ export default function AnalyticsPage(){
            Premium-template portfolios: {proAdoption}.
          </p>
        </div></Card>
-   </section>
+   </section></Reveal>
  </div>;
 }

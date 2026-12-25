@@ -121,6 +121,7 @@ button:active{transform:scale(.98)}
 .reveal-armed.reveal-rise{transform:translateY(24px)}
 .reveal-armed.reveal-pop{transform:scale(.94)}
 .reveal-armed.reveal-preview{transform:translateY(20px) scale(.97)}
+.reveal-armed.reveal-fade{transform:none}
 .reveal-ready{transition:opacity var(--reveal-duration,500ms) cubic-bezier(.22,1,.36,1),transform var(--reveal-duration,500ms) cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--reveal-delay,0ms)*var(--reveal-delay-factor))}
 .reveal-armed.reveal-visible{opacity:1;transform:none}
 /* FAQ answer expand/collapse (grid-rows trick, 250ms) */

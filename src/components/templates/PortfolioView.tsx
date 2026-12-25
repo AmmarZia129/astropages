@@ -5,6 +5,8 @@ import type {PortfolioData,Project} from "@/types";
 import {DEFAULT_APPEARANCE,normalizeAppearance,resolveTemplateId,templateMeta} from "@/types";
 import {uniqueProjectSlugs} from "@/lib/utilities/logic";
 import {resolvePortfolioMode} from "@/lib/utilities/logic";
+import Reveal from "@/components/Reveal";
+import type {RevealType} from "@/lib/reveal";
 
 /* Portfolio rendering is deliberately independent of the AstroPages app
    theme: colours come from the owner's appearance + the template palette,
@@ -75,8 +77,8 @@ function Avatar({d,p,cls}:{d:PortfolioData;p:Pal;cls:string}){
 }
 const gradTile=(p:Pal,i:number)=>`linear-gradient(135deg,${i%2?p.secondary:p.accent},${i%2?p.accent:p.secondary})`;
 
-interface SecProps{d:PortfolioData;p:Pal;variant:string;exclude?:string[];order?:string[];onLightbox?:(pr:Project)=>void;publicSlug?:string;contactSlot?:React.ReactNode}
-function Sections({d,p,variant,exclude=[],order,onLightbox,publicSlug,contactSlot}:SecProps){
+interface SecProps{d:PortfolioData;p:Pal;variant:string;exclude?:string[];order?:string[];onLightbox?:(pr:Project)=>void;publicSlug?:string;contactSlot?:React.ReactNode;animate?:boolean}
+function Sections({d,p,variant,exclude=[],order,onLightbox,publicSlug,contactSlot,animate=false}:SecProps){
  const a=normalizeAppearance(d.appearance);
  const seq=(order??a.sections).filter(s=>!a.hidden.includes(s)&&!exclude.includes(s));
  const radius=a.radius;
@@ -221,7 +223,12 @@ function Sections({d,p,variant,exclude=[],order,onLightbox,publicSlug,contactSlo
      <div className="mt-5"><Socials d={d} p={p}/></div></section>;
    return null;
  };
- return <div className={a.sectionSpacing==="compact"?"space-y-3":a.sectionSpacing==="spacious"?"space-y-10":"space-y-6"}>{seq.map(render)}</div>;
+ const TYPE:Record<string,RevealType>={about:"left",skills:"pop",projects:"pop",education:"left",experience:"right",contact:"rise",certifications:"left",achievements:"right"};
+ return <div className={a.sectionSpacing==="compact"?"space-y-3":a.sectionSpacing==="spacious"?"space-y-10":"space-y-6"}>
+   {seq.map(s=>{const el=render(s);if(!el)return null;
+     if(!animate||a.animations===false)return el;
+     return <Reveal key={s} type={TYPE[s]??"rise"}>{el}</Reveal>})}
+ </div>;
 }
 
 function useTyping(text:string,enabled:boolean){
@@ -259,7 +266,7 @@ function ContactForm({d,p}:{d:PortfolioData;p:Pal}){
  </form>;
 }
 
-export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{d:PortfolioData;branding?:boolean;publicSlug?:string;contactSlot?:React.ReactNode}){
+export default function PortfolioView({d,branding=true,publicSlug,contactSlot,animate=false}:{d:PortfolioData;branding?:boolean;publicSlug?:string;contactSlot?:React.ReactNode;animate?:boolean}){
  const systemDark=useSystemDark();
  const a=normalizeAppearance(d.appearance);
  const tid=resolveTemplateId(d.template);
@@ -304,7 +311,7 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
        <div className="mt-5"><Socials d={d} p={p}/></div></div>
      {a.heroLayout!=="minimal"&&<Avatar d={d} p={p} cls="w-24 h-24 rounded-full text-2xl"/>}
    </div>
-   <div className="mt-10"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="minimal"/></div>{foot}</div>);
+   <div className="mt-10"><Sections animate={animate} d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="minimal"/></div>{foot}</div>);
 
  if(tid==="developer-terminal")return wrap(<div className="max-w-4xl mx-auto px-5 py-12 font-mono2">
    <div className="rounded-2xl overflow-hidden" style={{border:`1px solid ${p.border}`,background:p.card}}>
@@ -322,7 +329,7 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
        <div className="mt-6"><Socials d={d} p={p}/></div>
      </div>
    </div>
-   <div className="mt-8"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="terminal"/></div>{foot}</div>);
+   <div className="mt-8"><Sections animate={animate} d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="terminal"/></div>{foot}</div>);
 
  if(tid==="bento-grid")return wrap(<div className="max-w-5xl mx-auto px-5 py-12"
    style={gradient?undefined:{background:`radial-gradient(700px 400px at 80% -10%,${p.accent}40,transparent)`}}>
@@ -343,7 +350,7 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
        <p className="font-display font-bold">A little about me</p>
        <p className="text-sm mt-2 leading-relaxed" style={{color:p.muted}}>{d.about||d.intro}</p></div>
    </div>
-   <div className="mt-6"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="bento" exclude={["about","skills"]}/></div>{foot}</div>);
+   <div className="mt-6"><Sections animate={animate} d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="bento" exclude={["about","skills"]}/></div>{foot}</div>);
 
  if(tid==="creative-studio")return wrap(<div className="max-w-6xl mx-auto px-5 py-12">
    <nav className="flex items-center justify-between text-sm font-semibold">
@@ -356,7 +363,7 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
    </div>
    {d.skills.length>0&&<div className="flex flex-wrap gap-x-6 gap-y-2 py-5 font-display font-bold uppercase text-sm" style={{borderTop:`2px solid ${p.fg}`,borderBottom:`2px solid ${p.fg}`}}>
      {d.skills.map(s=><span key={s}>{s}<span style={{color:p.accent}}> ✦</span></span>)}</div>}
-   <div className="mt-12"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="creative" exclude={["skills"]}/></div>{foot}</div>);
+   <div className="mt-12"><Sections animate={animate} d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="creative" exclude={["skills"]}/></div>{foot}</div>);
 
  if(tid==="cyber-neon")return wrap(<div className="max-w-5xl mx-auto px-5 py-12">
    <nav className="flex items-center justify-between">
@@ -374,7 +381,7 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
        <div className="mt-7"><Socials d={d} p={p}/></div></div>
      {a.heroLayout!=="minimal"&&<Avatar d={d} p={p} cls="w-48 h-48 rounded-[2rem] text-5xl"/>}
    </div>
-   <div id="pf-projects"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="cyber"/></div>{foot}</div>,
+   <div id="pf-projects"><Sections animate={animate} d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="cyber"/></div>{foot}</div>,
    gradient?undefined:{backgroundImage:`linear-gradient(${p.border} 1px,transparent 1px),linear-gradient(90deg,${p.border} 1px,transparent 1px),radial-gradient(800px 450px at 85% -10%,${p.accent}2e,transparent),radial-gradient(600px 400px at 0% 20%,${p.secondary}26,transparent)`,backgroundSize:"44px 44px,44px 44px,100% 100%,100% 100%"});
 
  if(tid==="corporate-executive")return wrap(<div className="max-w-4xl mx-auto px-6 py-14">
@@ -391,7 +398,7 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
        <div className="mt-5"><Availability d={d} p={p}/></div></div>
      {a.heroLayout!=="minimal"&&<Avatar d={d} p={p} cls="w-44 h-56 text-4xl"/>}
    </div>
-   <Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="corporate"/>{foot}</div>);
+   <Sections animate={animate} d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="corporate"/>{foot}</div>);
 
  if(tid==="glass-studio")return wrap(<div className="max-w-5xl mx-auto px-5 py-14">
    <div className={`${mode==="dark"?"pf-glass-dark":"pf-glass"} p-8 sm:p-12 text-center`} style={{border:`1px solid ${p.border}`,borderRadius:a.radius+10}}>
@@ -402,7 +409,7 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
      <div className="mt-6 flex justify-center"><Socials d={d} p={p}/></div>
      <div className="mt-5"><Availability d={d} p={p}/></div>
    </div>
-   <div className="mt-6 [&_section]:backdrop-blur-md"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="glass"/></div>{foot}</div>,
+   <div className="mt-6 [&_section]:backdrop-blur-md"><Sections animate={animate} d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="glass"/></div>{foot}</div>,
    gradient?undefined:{background:`radial-gradient(700px 420px at 15% 0%,${p.accent}45,transparent),radial-gradient(700px 420px at 90% 25%,${p.secondary}40,transparent),${p.bg}`});
 
  if(tid==="editorial-magazine")return wrap(<div className="max-w-5xl mx-auto px-6 py-12">
@@ -412,7 +419,7 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
      <p className="mt-4 max-w-2xl mx-auto leading-relaxed italic" style={{color:p.muted}}>{d.intro}</p>
      <div className="mt-5 flex justify-center"><Socials d={d} p={p}/></div>
    </header>
-   <div className="mt-10"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="editorial"/></div>{foot}</div>);
+   <div className="mt-10"><Sections animate={animate} d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="editorial"/></div>{foot}</div>);
 
  if(tid==="student-launch")return wrap(<div className="max-w-4xl mx-auto px-5 py-12">
    <div className="p-8" style={{background:p.card,border:`1px solid ${p.border}`,borderRadius:a.radius+6}}>
@@ -425,7 +432,7 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
      <p className="mt-6 leading-relaxed" style={{color:p.muted}}>{d.intro}</p>
      <div className="mt-5"><Socials d={d} p={p}/></div>
    </div>
-   <div className="mt-6"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="student"
+   <div className="mt-6"><Sections animate={animate} d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="student"
      order={["education","projects","skills","experience","about","contact"]}/></div>{foot}</div>);
 
  if(tid==="photography-gallery"){
@@ -444,7 +451,7 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
        </div>
      </div>
      <div className="max-w-6xl mx-auto px-5 py-12">
-       <Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="photography" onLightbox={setLightbox}/>{foot}
+       <Sections animate={animate} d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="photography" onLightbox={setLightbox}/>{foot}
      </div></div>);
  }
 
@@ -471,7 +478,7 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
          <a href="#pf-contact-form" className="mt-5 font-semibold text-sm" style={{color:p.accent}}>Enquire →</a>
        </article>)}
      </div></section>}
-   <div className="mt-10"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="freelancer" exclude={["projects","contact"]}/></div>
+   <div className="mt-10"><Sections animate={animate} d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="freelancer" exclude={["projects","contact"]}/></div>
    <section id="pf-contact-form" className="mt-6 p-6 sm:p-8" style={{background:p.card,border:`1px solid ${p.border}`,borderRadius:a.radius}}>
      <h2 className="font-display font-extrabold text-3xl">Let’s work together</h2>
      <p className="mt-2" style={{color:p.muted}}>Tell me what you are building and I will reply with next steps{d.contact?.showEmail!==false&&d.email?` — or email ${d.email} directly`:""}.</p>
@@ -492,6 +499,6 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
      <div className="mt-6"><Availability d={d} p={p}/></div>
      <div className="mt-7"><Socials d={d} p={p}/></div>
    </div>
-   <div className="mt-12 [&_article]:shadow-xl"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="cosmic"/></div>{foot}</div>,
+   <div className="mt-12 [&_article]:shadow-xl"><Sections animate={animate} d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="cosmic"/></div>{foot}</div>,
    gradient?undefined:{backgroundImage:`${stars},radial-gradient(900px 500px at 50% -10%,${p.accent}38,transparent),radial-gradient(700px 420px at 90% 30%,${p.secondary}2b,transparent)`,backgroundColor:p.bg});
 }

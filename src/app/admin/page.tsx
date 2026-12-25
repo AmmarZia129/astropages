@@ -1,5 +1,7 @@
 "use client";
 import React,{useCallback,useEffect,useState} from "react";
+import Reveal from "@/components/Reveal";
+import {staggerDelay} from "@/lib/reveal";
 import Link from "next/link";
 import {Flag,MessageSquareWarning,CreditCard,AlertTriangle,ArrowRight} from "lucide-react";
 import {Card,useToast} from "@/components/ui/ui";
@@ -33,37 +35,37 @@ export default function AdminDashboard(){
  ].filter(i=>i.count>0);
  return <div className="space-y-6">
    <section aria-label="Needs attention">
-     <h2 className="font-display font-bold text-xl mb-3">Needs Attention</h2>
+     <Reveal type="rise"><h2 className="font-display font-bold text-xl mb-3">Needs Attention</h2></Reveal>
      {attentionItems.length===0
        ?<Card className="p-5"><p className="text-sm text-muted-foreground">All clear — no pending reports, unread feedback, upgrade requests or failed operations.</p></Card>
        :<div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-4">
-         {attentionItems.map(({count,label,href,Icon})=>
-           <Link key={href+label} href={href}>
+         {attentionItems.map(({count,label,href,Icon},ai)=>
+           <Reveal key={href+label} type="pop" delay={staggerDelay(ai)} className="h-full [&>*]:block [&>*]:h-full"><Link href={href}>
              <Card className="p-5 h-full transition hover:-translate-y-0.5 hover:border-amber-400/50">
                <Icon size={20} className="text-amber-500"/>
                <p className="font-display text-3xl font-extrabold mt-2">{count}</p>
                <p className="text-sm text-muted-foreground mt-1">{label}</p>
                <p className="text-sm font-semibold text-accent mt-3 inline-flex items-center gap-1">Review <ArrowRight size={14}/></p>
-             </Card></Link>)}
+             </Card></Link></Reveal>)}
        </div>}
    </section>
 
    <section className="grid grid-cols-2 xl:grid-cols-4 gap-4" aria-label="Platform statistics">
-     <StatCard label="Total users" value={stats.total_users} hint={`${stats.new_users_7d} new in the last 7 days`}/>
-     <StatCard label="Active users" value={stats.active_users_30d} hint="Signed in or edited a portfolio in 30 days"/>
-     <StatCard label="Portfolios" value={stats.total_portfolios} hint={`${stats.published} published · ${stats.total_portfolios-stats.published} drafts`}/>
-     <StatCard label="Portfolio page views" value={stats.total_views} hint="Aggregate views, no visitor tracking"/>
-     <StatCard label="Free users" value={stats.free_users}/>
-     <StatCard label="Premium users" value={stats.premium_users} hint="Active, unexpired Pro"/>
-     <StatCard label="Active templates" value={stats.active_templates}/>
-     <StatCard label="Revenue" value="—" hint="Billing not connected — manual entitlements only"/>
+     <StatCard delay={staggerDelay(0)} label="Total users" value={stats.total_users} hint={`${stats.new_users_7d} new in the last 7 days`}/>
+     <StatCard delay={staggerDelay(1)} label="Active users" value={stats.active_users_30d} hint="Signed in or edited a portfolio in 30 days"/>
+     <StatCard delay={staggerDelay(2)} label="Portfolios" value={stats.total_portfolios} hint={`${stats.published} published · ${stats.total_portfolios-stats.published} drafts`}/>
+     <StatCard delay={staggerDelay(3)} label="Portfolio page views" value={stats.total_views} hint="Aggregate views, no visitor tracking"/>
+     <StatCard delay={staggerDelay(0)} label="Free users" value={stats.free_users}/>
+     <StatCard delay={staggerDelay(1)} label="Premium users" value={stats.premium_users} hint="Active, unexpired Pro"/>
+     <StatCard delay={staggerDelay(2)} label="Active templates" value={stats.active_templates}/>
+     <StatCard delay={staggerDelay(3)} label="Revenue" value="—" hint="Billing not connected — manual entitlements only"/>
    </section>
 
    <div className="flex flex-wrap items-center gap-3">
      <h2 className="font-display font-bold text-xl flex-1">Growth</h2>
      <RangeFilter value={days} onChange={setDays}/>
    </div>
-   <section className="grid lg:grid-cols-2 gap-4">
+   <Reveal type="rise"><section className="grid lg:grid-cols-2 gap-4">
      <Card className="p-5"><h3 className="font-display font-bold mb-4">New registrations</h3>
        <LineChart points={series.registrations} label="New registrations"/></Card>
      <Card className="p-5"><h3 className="font-display font-bold mb-4">Portfolios created</h3>
@@ -76,7 +78,7 @@ export default function AdminDashboard(){
        <DonutChart label="Free versus premium users" parts={[
          {label:"Free",count:stats.free_users,color:"rgb(var(--muted-foreground))"},
          {label:"Premium",count:stats.premium_users,color:"rgb(var(--violet))"}]}/></Card>
-   </section>
+   </section></Reveal>
 
    <section>
      <div className="flex items-center gap-3 mb-3">

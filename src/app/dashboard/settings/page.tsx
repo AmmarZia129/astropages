@@ -7,6 +7,8 @@ import { Btn, Card, Field, inputCls, useToast } from "@/components/ui/ui";
 import { useApp } from "@/lib/store";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import RegionalSettings from "@/components/regional/RegionalSettings";
+import Reveal from "@/components/Reveal";
+import { staggerDelay } from "@/lib/reveal";
 
 const fmt = (iso: string | null) => {
   if (!iso) return null;
@@ -50,7 +52,7 @@ export default function SettingsPage() {
           <p className="text-sm text-muted2 mt-0.5">Your account, plan and display name.</p>
         </div>
 
-        <Card className="p-5">
+        <Reveal type="rise" delay={staggerDelay(0)}>        <Card className="p-5">
           <h3 className="font-display font-bold mb-4">Account</h3>
           <dl className="grid sm:grid-cols-2 gap-4 text-sm">
             <div>
@@ -79,9 +81,9 @@ export default function SettingsPage() {
           {plan !== "pro" && (
             <div className="mt-5"><Btn href="/dashboard/upgrade"><Crown size={15} />Upgrade to Pro — ${settings.plans.pro_price_usd}/month</Btn></div>
           )}
-        </Card>
+        </Card></Reveal>
 
-        <Card className="p-5 space-y-4">
+        <Reveal type="left" delay={staggerDelay(1)}>        <Card className="p-5 space-y-4">
           <div>
             <h3 className="font-display font-bold">Appearance</h3>
             <p className="text-sm text-muted2 mt-0.5">Theme for the AstroPages app. Your published portfolio keeps its own appearance, set in Appearance.</p>
@@ -102,11 +104,11 @@ export default function SettingsPage() {
                 className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${regional.specialEffects ? "left-6" : "left-1"}`} />
             </button>
           </div>
-        </Card>
+        </Card></Reveal>
 
         <RegionalSettings />
 
-        <Card className="p-5 space-y-4">
+        <Reveal type="right" delay={staggerDelay(2)}>        <Card className="p-5 space-y-4">
           <h3 className="font-display font-bold">Display name</h3>
           <Field label="Name shown on your portfolio" hint="This is the name in your portfolio hero and page title.">
             <input className={inputCls} value={name} maxLength={80}
@@ -116,10 +118,10 @@ export default function SettingsPage() {
           </Field>
           {!nameValid && name.length > 0 && <p className="text-sm text-red-600 dark:text-red-300">Name must be between 2 and 80 characters.</p>}
           <Btn onClick={saveName} disabled={!nameValid || !nameDirty}><Save size={15} />Save name</Btn>
-        </Card>
+        </Card></Reveal>
 
         {demo && (
-          <Card className="p-5 border-dashed">
+          <Reveal type="left" delay={staggerDelay(3)}>          <Card className="p-5 border-dashed">
             <h3 className="font-display font-bold inline-flex items-center gap-2"><FlaskConical size={17} className="text-accent" />Demo mode</h3>
             <p className="text-sm text-muted2 mt-1.5 leading-relaxed">
               This deployment has no Supabase backend configured, so accounts and data live only in this browser.
@@ -134,18 +136,18 @@ export default function SettingsPage() {
                 </button>
               ))}
             </div>
-          </Card>
+          </Card></Reveal>
         )}
 
-        <Card className="p-5">
+        <Reveal type="right" delay={staggerDelay(3)}>        <Card className="p-5">
           <h3 className="font-display font-bold mb-2">Session</h3>
           <p className="text-sm text-muted2 mb-4">Sign out of AstroPages on this device. Your saved draft stays on your account{demo ? " in this browser" : ""}.</p>
           <Btn variant="ghost" onClick={onSignOut} disabled={signingOut}>
             <LogOut size={15} />{signingOut ? "Signing out…" : "Sign out"}
           </Btn>
-        </Card>
+        </Card></Reveal>
 
-        <Card className="p-5 border-red-500/30">
+        <Reveal type="left" delay={staggerDelay(3)}>        <Card className="p-5 border-red-500/30">
           <h3 className="font-display font-bold text-red-600 dark:text-red-300 inline-flex items-center gap-2"><ShieldAlert size={17} />Danger zone</h3>
           <p className="text-sm text-muted2 mt-2 leading-relaxed">
             Account deletion is not self-service yet, so this button is disabled rather than pretending to work.
@@ -157,7 +159,7 @@ export default function SettingsPage() {
             className="mt-4 rounded-xl px-5 py-2.5 text-sm font-semibold bg-red-500/20 text-red-600 dark:text-red-300/60 cursor-not-allowed">
             Delete account (admin only)
           </button>
-        </Card>
+        </Card></Reveal>
       </div>
     </Shell>
   );

@@ -26,6 +26,8 @@ import { templateMeta } from "@/types";
 import { completion, readiness, readinessProgress } from "@/lib/utilities/logic";
 import ShareDialog from "@/components/share/ShareDialog";
 import { fetchAnalytics, fetchMessages, type ContactMessage } from "@/lib/user/data";
+import Reveal from "@/components/Reveal";
+import { staggerDelay } from "@/lib/reveal";
 
 function Ring({ pct }: { pct: number }) {
   const r = 34;
@@ -160,7 +162,7 @@ export default function DashboardPage() {
         <div className="space-y-6 min-w-0">
           {/* Status row */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <Card className="p-5">
+            <Reveal type="pop" delay={staggerDelay(0)} className="h-full [&>*]:h-full"><Card className="p-5 h-full">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted2">Status</p>
               <p className="mt-2">
                 <span
@@ -177,8 +179,8 @@ export default function DashboardPage() {
                   ? `Live since ${new Date(data.publishedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}`
                   : "Only you can see this draft."}
               </p>
-            </Card>
-            <Card className="p-5">
+            </Card></Reveal>
+            <Reveal type="pop" delay={staggerDelay(1)} className="h-full [&>*]:h-full"><Card className="p-5 h-full">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted2">Template</p>
               <p className="font-display font-bold mt-2 leading-snug">{template?.name || data.template}</p>
               <p className="text-xs text-muted2 mt-1.5">
@@ -190,8 +192,8 @@ export default function DashboardPage() {
               <Link href="/dashboard/templates" className="inline-block text-xs font-semibold text-accent hover:underline mt-2">
                 Change template →
               </Link>
-            </Card>
-            <Card className="p-5">
+            </Card></Reveal>
+            <Reveal type="pop" delay={staggerDelay(2)} className="h-full [&>*]:h-full"><Card className="p-5 h-full">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted2">Projects</p>
               <p className="font-display font-extrabold text-3xl mt-1.5">{data.projects.length}</p>
               <p className="text-xs text-muted2 mt-1">
@@ -201,18 +203,18 @@ export default function DashboardPage() {
               <Link href="/dashboard/projects" className="inline-block text-xs font-semibold text-accent hover:underline mt-2">
                 {data.projects.length ? "Manage projects →" : "Add your first project →"}
               </Link>
-            </Card>
-            <Card className="p-5">
+            </Card></Reveal>
+            <Reveal type="pop" delay={staggerDelay(3)} className="h-full [&>*]:h-full"><Card className="p-5 h-full">
               <p className="text-xs font-semibold uppercase tracking-wider text-muted2">Last updated</p>
               <p className="font-display font-bold mt-2 leading-snug">{updated}</p>
               <p className="text-xs text-muted2 mt-1.5 leading-relaxed">
                 Changes save automatically as you edit.
               </p>
-            </Card>
+            </Card></Reveal>
           </div>
 
           {/* Completion + public URL */}
-          <Card className="p-6">
+          <Reveal type="left"><Card className="p-6">
             <div className="flex flex-wrap items-center gap-6">
               <Ring pct={pct} />
               <div className="flex-1 min-w-56">
@@ -286,10 +288,10 @@ export default function DashboardPage() {
                 </Btn>
               </div>
             </div>
-          </Card>
+          </Card></Reveal>
 
           {/* Checklist / empty-state prompts */}
-          <Card className="p-6">
+          <Reveal type="right"><Card className="p-6">
             <h2 className="font-display font-bold text-lg">
               {missing.length ? `Portfolio readiness — ${readyPct}%` : "Portfolio ready to share"}
             </h2>
@@ -321,11 +323,11 @@ export default function DashboardPage() {
                 ready to share on applications, LinkedIn and your CV.
               </p>
             )}
-          </Card>
+          </Card></Reveal>
 
           {/* Recent messages + analytics */}
           <div className="grid gap-4 sm:grid-cols-2">
-            <Card className="p-5">
+            <Reveal type="left" className="h-full [&>*]:h-full"><Card className="p-5 h-full">
               <h2 className="font-display font-bold inline-flex items-center gap-2">
                 <Inbox size={16} className="text-accent" />Recent messages</h2>
               {recent.length === 0 ? (
@@ -343,23 +345,23 @@ export default function DashboardPage() {
                 </ul>
               )}
               <Link href="/dashboard/inbox" className="inline-block mt-3 text-sm font-semibold text-accent hover:underline">Open inbox →</Link>
-            </Card>
-            <Card className="p-5">
+            </Card></Reveal>
+            <Reveal type="right" className="h-full [&>*]:h-full"><Card className="p-5 h-full">
               <h2 className="font-display font-bold inline-flex items-center gap-2">
                 <BarChart3 size={16} className="text-accent" />Last 30 days</h2>
               <p className="font-display font-extrabold text-3xl mt-2">
                 {views30 === null ? "—" : views30.toLocaleString()}</p>
               <p className="text-sm text-muted2">portfolio page views (real tracked events)</p>
               <Link href="/dashboard/analytics" className="inline-block mt-3 text-sm font-semibold text-accent hover:underline">View analytics →</Link>
-            </Card>
+            </Card></Reveal>
           </div>
 
           {/* Quick actions */}
           <div>
-            <h2 className="font-display font-bold text-lg mb-4">Quick actions</h2>
+            <Reveal type="rise"><h2 className="font-display font-bold text-lg mb-4">Quick actions</h2></Reveal>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {actions.map(({ href, label, desc, Icon }) => (
-                <Link key={href} href={href} className="group">
+              {actions.map(({ href, label, desc, Icon }, ai) => (
+                <Reveal key={href} type="pop" delay={staggerDelay(ai)} className="h-full [&>*]:block [&>*]:h-full"><Link href={href} className="group">
                   <Card className="p-5 h-full transition group-hover:border-accent/40 group-hover:-translate-y-0.5">
                     <span className="grid place-items-center w-10 h-10 rounded-xl bg-gradient-to-br from-accent/25 to-violet2/25 text-accent">
                       <Icon size={19} />
@@ -367,15 +369,14 @@ export default function DashboardPage() {
                     <p className="font-display font-bold mt-3">{label}</p>
                     <p className="text-xs text-muted2 mt-1">{desc}</p>
                   </Card>
-                </Link>
+                </Link></Reveal>
               ))}
             </div>
           </div>
         </div>
 
         {/* Live preview */}
-        <div className="min-w-0">
-          <Card className="overflow-hidden xl:sticky xl:top-24">
+        <Reveal type="preview" className="min-w-0"><Card className="overflow-hidden xl:sticky xl:top-24">
             <div className="flex items-center justify-between gap-3 px-5 py-3.5 border-b border-border">
               <p className="font-display font-bold text-sm">Live preview</p>
               <span
@@ -414,8 +415,7 @@ export default function DashboardPage() {
                 </Btn>
               )}
             </div>
-          </Card>
-        </div>
+          </Card></Reveal>
       </div>
       <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} data={data} url={publicUrl} />
     </Shell>

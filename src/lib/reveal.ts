@@ -1,8 +1,8 @@
 /** Scroll-reveal configuration (homepage). Pure logic, unit-tested. */
-export type RevealType = "left" | "right" | "rise" | "pop" | "preview";
+export type RevealType = "left" | "right" | "rise" | "pop" | "preview" | "fade";
 
 export const REVEAL_DURATIONS: Record<RevealType, number> = {
-  left: 550, right: 550, rise: 500, pop: 420, preview: 550,
+  left: 550, right: 550, rise: 500, pop: 420, preview: 550, fade: 400,
 };
 export const REVEAL_THRESHOLD = 0.15;
 export const REVEAL_ROOT_MARGIN = "0px 0px -10% 0px";
