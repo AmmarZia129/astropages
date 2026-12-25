@@ -99,7 +99,7 @@ function TemplatesInner(){
          </Card>)})}
      </div>}
    {preview&&<TemplatePreviewModal t={preview} onClose={()=>setPreview(null)}/>}
-   {edit&&<div className="fixed inset-0 z-[115] bg-black/60 p-4 grid place-items-center" role="dialog" aria-modal="true" aria-label={`Edit ${edit.name}`}>
+   {edit&&<div className="ui-overlay fixed inset-0 z-[115] bg-black/60 p-4 grid place-items-center" role="dialog" aria-modal="true" aria-label={`Edit ${edit.name}`}>
      <Card className="w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
        <div className="flex items-start gap-3">
          <h3 className="font-display font-bold text-lg flex-1">Edit template</h3>

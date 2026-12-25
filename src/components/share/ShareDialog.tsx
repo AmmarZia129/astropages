@@ -62,9 +62,9 @@ export default function ShareDialog({ open, onClose, data, url }: {
   };
 
   return (
-    <div className="fixed inset-0 z-[110] grid place-items-center bg-black/70 p-4" role="dialog"
+    <div className="ui-overlay fixed inset-0 z-[110] grid place-items-center bg-black/70 p-4" role="dialog"
       aria-modal="true" aria-label="Share portfolio" onClick={onClose}>
-      <div className="w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-card2 max-h-[92vh] overflow-y-auto"
+      <div className="ui-modal w-full max-w-md rounded-3xl border border-border bg-card p-6 shadow-card2 max-h-[92vh] overflow-y-auto"
         onClick={e => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-4">
           <div>

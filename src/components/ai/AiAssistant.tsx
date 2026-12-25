@@ -48,9 +48,9 @@ export default function AiAssistant({open,onClose,data,patch,initialTool="home",
   };
   const applied=(msg:string)=>{toast(msg);onClose()};
 
-  return <div className="fixed inset-0 z-[120] bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4"
+  return <div className="ui-overlay fixed inset-0 z-[120] bg-black/60 flex items-end sm:items-center justify-center p-0 sm:p-4"
     role="dialog" aria-modal="true" aria-label="Astro AI" onClick={onClose}>
-   <div className="w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-border bg-card shadow-card2"
+   <div className="ui-modal w-full max-w-2xl max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-border bg-card shadow-card2"
      onClick={e=>e.stopPropagation()}>
     <div className="sticky top-0 z-10 flex items-center gap-3 border-b border-border bg-card/95 backdrop-blur px-5 py-4">
       <span className="grid place-items-center w-9 h-9 rounded-xl bg-gradient-to-br from-accent to-violet2 text-white"><AstroAiIcon size={19}/></span>

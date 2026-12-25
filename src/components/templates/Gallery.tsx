@@ -31,7 +31,7 @@ export function TemplatePreviewModal({t,data,onClose,onUse}:{t:TemplateMeta;data
    document.body.style.overflow="hidden";
    return()=>{window.removeEventListener("keydown",onKey);document.body.style.overflow=""};
  },[onClose]);
- return <div className="fixed inset-0 z-[110] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label={`${t.name} live preview`}>
+ return <div className="ui-fade fixed inset-0 z-[110] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label={`${t.name} live preview`}>
    <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 sm:px-6 py-3">
      <div className="min-w-0">
        <p className="font-display font-bold truncate">{t.name}

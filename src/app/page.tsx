@@ -9,7 +9,7 @@ import { SAMPLE, TEMPLATES, type TemplateId, type TemplateMeta } from "@/types";
 import { useApp } from "@/lib/store";
 import { Btn, Card, Logo } from "@/components/ui/ui";
 import PortfolioView from "@/components/templates/PortfolioView";
-import ThemeToggle from "@/components/theme/ThemeToggle";
+import HomeBranding from "@/components/theme/HomeBranding";
 import {demoForTemplate} from "@/lib/personas";
 import Showcase,{AnnouncementBar} from "@/components/Showcase";
 import GlobalSeasonalEffects from "@/components/regional/GlobalSeasonalEffects";
@@ -22,14 +22,13 @@ function Nav() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-ink/85 backdrop-blur">
       <div className="mx-auto flex w-full min-w-0 max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-5 sm:py-3.5">
-        <Logo compact />
+        <HomeBranding />
         <nav className="hidden items-center gap-8 text-sm font-medium text-muted2 md:flex" aria-label="Primary">
           <a href="#features" className="transition hover:text-mist">Features</a>
           <a href="#templates" className="transition hover:text-mist">Templates</a>
           <a href="#pricing" className="transition hover:text-mist">Pricing</a>
         </nav>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5 [&_button]:min-h-[40px]">
-          <ThemeToggle compact/>
           {demo && (
             <span className="hidden rounded-full border border-amber-400/40 bg-amber-400/10 px-3 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 lg:inline-block">
               {DEMO_CHIP}
@@ -219,7 +218,7 @@ export default function LandingPage() {
                   <span className="hidden w-12 shrink-0 sm:block" aria-hidden="true" />
                 </div>
                 <div className="h-[430px] min-w-0 overflow-x-clip overflow-y-auto sm:h-[540px]">
-                  <PortfolioView d={preview} />
+                  <div key={tab} className="ui-fade"><PortfolioView d={preview} /></div>
                 </div>
               </div>
               <p className="mt-4 text-center text-sm text-muted2">

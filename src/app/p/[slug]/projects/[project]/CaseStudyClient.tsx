@@ -149,7 +149,7 @@ export default function CaseStudyClient({ slug, projectSlug }: { slug: string; p
         </footer>
       </main>
       {lightbox && (
-        <div className="fixed inset-0 z-[120] grid place-items-center bg-black/90 p-4" role="dialog"
+        <div className="ui-overlay fixed inset-0 z-[120] grid place-items-center bg-black/90 p-4" role="dialog"
           aria-modal="true" aria-label="Enlarged image" onClick={() => setLightbox(null)}>
           <button type="button" aria-label="Close enlarged image"
             className="absolute top-4 right-4 grid place-items-center w-10 h-10 rounded-full bg-white/10 text-white">

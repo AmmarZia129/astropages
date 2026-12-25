@@ -158,7 +158,7 @@ export default function HistoryPage() {
         </ol>
       )}
       {preview && (
-        <div className="fixed inset-0 z-[110] flex flex-col bg-background" role="dialog" aria-modal="true"
+        <div className="ui-fade fixed inset-0 z-[110] flex flex-col bg-background" role="dialog" aria-modal="true"
           aria-label={`Preview of version ${preview.name}`}>
           <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
             <p className="font-display font-bold inline-flex items-center gap-2">

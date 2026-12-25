@@ -278,7 +278,7 @@ export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{
  const heroAlign=centered?"text-center items-center":"";
  const loc=d.location&&<p className="mt-3 text-sm inline-flex items-center gap-1" style={{color:p.muted}}><MapPin size={14}/>{d.location}</p>;
  const lightboxEl=lightbox&&(
-   <div className="fixed inset-0 z-[120] grid place-items-center bg-black/85 p-4 pf-no-print" role="dialog" aria-modal="true" aria-label={lightbox.title}
+   <div className="ui-overlay fixed inset-0 z-[120] grid place-items-center bg-black/85 p-4 pf-no-print" role="dialog" aria-modal="true" aria-label={lightbox.title}
      onClick={()=>setLightbox(null)}>
      <div className="max-w-4xl w-full" onClick={e=>e.stopPropagation()}>
        {lightbox.image?<img src={lightbox.image} alt={lightbox.title} className="w-full max-h-[75vh] object-contain rounded-xl"/>

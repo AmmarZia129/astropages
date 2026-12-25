@@ -60,8 +60,8 @@ export function ConfirmAction({open,title,body,confirmLabel="Confirm",danger=fal
  onCancel:()=>void;onConfirm:(reason:string)=>void}){
  const [reason,setReason]=useState("");
  if(!open)return null;
- return <div className="fixed inset-0 z-[120] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={title}>
-   <Card className="max-w-md w-full p-6">
+ return <div className="ui-overlay fixed inset-0 z-[120] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label={title}>
+   <Card className="ui-modal max-w-md w-full p-6">
      <h3 className="font-display font-bold text-lg">{title}</h3>
      <p className="text-sm text-muted-foreground mt-2 leading-relaxed">{body}</p>
      {withReason&&<label className="block mt-4 text-sm font-medium">Reason (recorded in the audit log)

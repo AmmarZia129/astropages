@@ -77,7 +77,7 @@ function UsersInner(){
        </tbody></TableWrap>
        <Pagination page={page} pages={Math.max(1,Math.ceil(total/10))} total={total} onPage={setPage}/>
      </>}
-   {detail&&<div className="fixed inset-0 z-[115] bg-black/60 p-4 grid place-items-center" role="dialog" aria-modal="true" aria-label={`Manage ${detail.email}`}>
+   {detail&&<div className="ui-overlay fixed inset-0 z-[115] bg-black/60 p-4 grid place-items-center" role="dialog" aria-modal="true" aria-label={`Manage ${detail.email}`}>
      <Card className="w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto">
        <div className="flex items-start gap-3">
          <div className="min-w-0 flex-1">

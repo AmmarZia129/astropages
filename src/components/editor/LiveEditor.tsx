@@ -618,7 +618,7 @@ export default function LiveEditor() {
                 {t.label}</button>
             ))}
           </nav>
-          {panel}
+          <div key={tab} className="ui-tab">{panel}</div>
           <div className="flex gap-2 mt-4">
             <Btn variant="ghost" onClick={() => void saveNow().then(ok => toast(ok ? "Draft saved." : saveState, ok ? "ok" : "err"))}>
               <Save size={15} />Save draft now</Btn>
@@ -639,7 +639,7 @@ export default function LiveEditor() {
       </div>
 
       {fullPreview && (
-        <div className="fixed inset-0 z-[110] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label="Full portfolio preview">
+        <div className="ui-fade fixed inset-0 z-[110] flex flex-col bg-background" role="dialog" aria-modal="true" aria-label="Full portfolio preview">
           <div className="flex items-center gap-3 border-b border-border px-4 py-3">
             <p className="font-display font-bold">Preview — {data.name || "My portfolio"}</p>
             <span className="text-xs text-muted2">Draft preview; visitors see the published version.</span>

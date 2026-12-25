@@ -35,7 +35,7 @@ export default function ReportPortfolio({slug}:{slug:string}){
        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card/90 backdrop-blur px-3.5 py-2 text-xs font-semibold text-muted-foreground shadow-card2 hover:text-foreground">
        <Flag size={13}/>Report Portfolio</button>
    </div>
-   {open&&<div className="fixed inset-0 z-[120] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Report this portfolio">
+   {open&&<div className="ui-overlay fixed inset-0 z-[120] grid place-items-center bg-black/70 p-4" role="dialog" aria-modal="true" aria-label="Report this portfolio">
      <Card className="w-full max-w-md p-6">
        <div className="flex items-start gap-3">
          <div className="flex-1">

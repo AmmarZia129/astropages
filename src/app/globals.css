@@ -83,3 +83,30 @@ body,body *:not(.pf-root):not(.pf-root *){
   .pf-glass{background:rgba(255,255,255,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
   .pf-glass-dark{background:rgba(255,255,255,.08);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 }
+
+/* Global smooth UI transitions/micro-animations (transform/opacity only).
+   Durations: small 150ms, dropdown 200ms, sidebar/modal 260ms, page 220ms.
+   Enter ease-out, exit ease-in. Reduced-motion block above disables all. */
+:root{--dur-small:150ms;--dur-dropdown:200ms;--dur-panel:260ms;--dur-page:220ms;
+ --ease-out:cubic-bezier(.22,1,.36,1);--ease-in:cubic-bezier(.55,0,.85,.36)}
+@keyframes ui-fade{from{opacity:0}to{opacity:1}}
+@keyframes ui-fade-up{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes ui-fade-down{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@keyframes ui-scale-in{from{opacity:0;transform:scale(.97) translateY(4px)}to{opacity:1;transform:none}}
+@keyframes ui-slide-left{from{opacity:.4;transform:translateX(-100%)}to{opacity:1;transform:none}}
+@keyframes ui-slide-right{from{opacity:.4;transform:translateX(100%)}to{opacity:1;transform:none}}
+@keyframes ui-toast{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.ui-page{animation:ui-fade var(--dur-page) var(--ease-out) both}
+.ui-fade{animation:ui-fade var(--dur-dropdown) var(--ease-out) both}
+.ui-fade-up{animation:ui-fade-up var(--dur-dropdown) var(--ease-out) both}
+.ui-dropdown{animation:ui-fade-down var(--dur-dropdown) var(--ease-out) both;transform-origin:top}
+.ui-modal{animation:ui-scale-in var(--dur-panel) var(--ease-out) both}
+.ui-overlay{animation:ui-fade var(--dur-panel) var(--ease-out) both}
+.ui-drawer{animation:ui-slide-left var(--dur-panel) var(--ease-out) both}
+.ui-drawer-r{animation:ui-slide-right var(--dur-panel) var(--ease-out) both}
+.ui-toast{animation:ui-toast var(--dur-dropdown) var(--ease-out) both}
+.ui-tab{animation:ui-fade-up var(--dur-dropdown) var(--ease-out) both}
+.ui-card-hover{transition:transform var(--dur-small) var(--ease-out),border-color var(--dur-small) ease}
+@media (hover:hover){.ui-card-hover:hover{transform:translateY(-2px)}}
+button,a{transition-property:background-color,border-color,color,opacity,transform;transition-duration:var(--dur-small)}
+button:active{transform:scale(.98)}

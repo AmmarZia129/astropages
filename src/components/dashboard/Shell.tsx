@@ -315,10 +315,10 @@ export default function Shell({
           <button
             type="button"
             aria-label="Close menu"
-            className="absolute inset-0 bg-black/70"
+            className="ui-overlay absolute inset-0 bg-black/70"
             onClick={() => setDrawer(false)}
           />
-          <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface border-r border-border flex flex-col">
+          <aside className="ui-drawer absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface border-r border-border flex flex-col">
             <div className="flex items-center justify-between h-16 px-5 border-b border-border">
               <Logo />
               <button

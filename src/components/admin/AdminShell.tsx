@@ -49,7 +49,7 @@ function CommandPalette({open,onClose}:{open:boolean;onClose:()=>void}){
  if(!open)return null;
  const go=(href:string)=>{onClose();router.push(href)};
  const nav=GROUPS.flatMap(g=>g.items).filter(i=>i.label.toLowerCase().includes(q.toLowerCase()));
- return <div className="fixed inset-0 z-[130] bg-black/60 p-4 pt-[10vh]" role="dialog" aria-modal="true" aria-label="Admin search"
+ return <div className="ui-overlay fixed inset-0 z-[130] bg-black/60 p-4 pt-[10vh]" role="dialog" aria-modal="true" aria-label="Admin search"
    onClick={onClose}>
    <div className="mx-auto max-w-xl rounded-2xl border border-border bg-card shadow-card2 overflow-hidden" onClick={e=>e.stopPropagation()}>
      <div className="flex items-center gap-3 border-b border-border px-4">
@@ -173,8 +173,8 @@ export default function AdminShell({children}:{children:React.ReactNode}){
      {bottom(collapsed)}
    </aside>
    {drawer&&<div className="fixed inset-0 z-50 lg:hidden">
-     <button type="button" aria-label="Close menu" className="absolute inset-0 bg-black/70" onClick={()=>setDrawer(false)}/>
-     <aside className="absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface border-r border-border flex flex-col">
+     <button type="button" aria-label="Close menu" className="ui-overlay absolute inset-0 bg-black/70" onClick={()=>setDrawer(false)}/>
+     <aside className="ui-drawer absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-surface border-r border-border flex flex-col">
        <div className="flex items-center justify-between h-16 px-5 border-b border-border">
          <Logo/>
          <button type="button" onClick={()=>setDrawer(false)} className="p-2 rounded-lg text-muted-foreground hover:bg-muted" aria-label="Close menu"><X size={19}/></button>
