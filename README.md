@@ -65,7 +65,7 @@ Environment variables:
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Browser + server | Supabase anon/public key (safe to expose; RLS protects the data) |
 | `SUPABASE_SERVICE_ROLE_KEY` | **Server only** | Reserved for server-side admin jobs. Never expose to the browser, never prefix with `NEXT_PUBLIC_` |
 | `NEXT_PUBLIC_SITE_URL` | Browser + server | Canonical site URL, e.g. `https://astropages.example.com` |
-| `NEXT_PUBLIC_PRO_PRICE_PKR` | Browser | Displayed Pro price in PKR (default `1000`) |
+| `NEXT_PUBLIC_PRO_PRICE_USD` | Browser | Displayed Pro price in USD (default `3`) |
 
 ---
 
@@ -111,6 +111,20 @@ Environment variables:
      — `portfolio_reports`, `user_feedback`, `feature_flags`,
      `template_event_daily` (aggregate preview/selection counters),
      `settings_history` with restore, and their RLS/RPCs.
+   - [`0005_user_features.sql`](supabase/migrations/0005_user_features.sql)
+     — user-features expansion: `contact_messages` (owner-only inbox),
+     `portfolio_versions` (named/published/backup/duplicate snapshots,
+     max 50/user), `resume_documents` (max 10/user, private by default) +
+     private `resumes` storage bucket (PDF, 5 MB), and
+     `portfolio_analytics_daily` aggregate counters with the
+     `track_portfolio_event` / `submit_contact_message` RPCs (validated,
+     honeypot + rate limits, no IP/visitor data). Also seeds the
+     `contact_form` / `portfolio_analytics` / `resume_builder` /
+     `version_history` feature flags and converts the Pro price setting to
+     **USD $3/month** (`pro_price_usd`, admin-editable). Case-study fields,
+     certifications, achievements, custom sections and contact settings
+     live in the existing portfolio JSONB, so no backfill is needed —
+     older portfolios get defaults when loaded.
 4. **Auth settings.** Dashboard → *Authentication* → *URL Configuration*:
    - *Site URL*: your production URL (or `http://localhost:3000` while
      developing).
@@ -173,7 +187,7 @@ admin, so you cannot lock yourself out through the UI.
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY` (server-only; do not expose)
    - `NEXT_PUBLIC_SITE_URL` = your production URL
-   - `NEXT_PUBLIC_PRO_PRICE_PKR` (optional)
+   - `NEXT_PUBLIC_PRO_PRICE_USD` (optional)
 4. *Deploy*. Then update Supabase *Authentication → URL Configuration*
    (Site URL + redirect URLs) to the Vercel URL.
 5. **Custom domain** (optional): Vercel → Project → *Settings → Domains* →
@@ -400,6 +414,82 @@ launch; demo mode covers the same flows locally):
       everything works locally, and the API routes return `503`.
 
 ---
+
+## User features
+
+- **Live editor** (`/dashboard/portfolios/main/edit`) — Content / Sections /
+  Design / Templates / Settings panels beside a real-time preview
+  (desktop/tablet/mobile), undo/redo, debounced autosave with
+  Saving/Saved/Failed + retry, leave warning, and a concurrent-edit guard
+  that refuses to silently overwrite a newer draft from another tab/device.
+  Draft edits never change the live portfolio until Publish/Update.
+  Sections can be added (custom), hidden, renamed, drag-and-drop or
+  keyboard reordered, and removed with confirmation. Mobile gets an
+  Edit/Preview switch instead of a squeezed desktop editor.
+- **Template marketplace** — search, categories, real miniature previews,
+  full-screen desktop/mobile preview before applying, cancel without
+  changes, a warning when a template does not display a section you have
+  content in, and content-preserving switches. Premium entitlement is
+  enforced again server-side at publish; admin-disabled templates are
+  hidden for new selections but published portfolios keep rendering.
+- **Project case studies** (`/p/<slug>/projects/<project-slug>`) — cover,
+  screenshots + lightbox, category, role, duration, problem, solution,
+  process, challenges, results, lessons, repo/demo links, featured flag,
+  next-project navigation. Only published snapshot content is public;
+  empty fields are hidden; no arbitrary HTML is rendered.
+- **Résumé builder** (`/dashboard/resume`) — import from portfolio, edit
+  independently, reorder/hide sections, hide personal info, 5 templates
+  (Minimal Professional, Modern Developer, Student Internship, Corporate
+  Executive, Creative Portfolio), live A4 preview with zoom, up to 10 saved
+  versions, upload an existing PDF (private bucket), Download PDF via the
+  browser print dialog (selectable text, dashboard hidden). Private by
+  default; public availability is an explicit opt-in.
+- **Analytics** (`/dashboard/analytics`) — only real tracked events:
+  portfolio page views, project page views, contact submissions, résumé
+  downloads, external link clicks. 7/30/90-day filters, views-over-time,
+  most-viewed projects, traffic sources, devices, previous-period
+  comparison (no percentage invented when the previous period is zero).
+  Page views are never labelled unique visitors; no IPs or personal
+  visitor data are stored — daily aggregate counters only.
+- **Sharing / QR** — Share dialog on the dashboard, My Portfolios, editor
+  and publish success: copy link, locally generated QR (PNG + SVG
+  download, contrast-checked colours, never sent to an external service),
+  LinkedIn share, native device share, copy a short introduction. Public
+  pages carry canonical + Open Graph/Twitter metadata from the published
+  snapshot with a branded default image.
+- **Contact form + inbox** (`/dashboard/inbox`) — owners enable/disable the
+  form and choose whether their email is shown. Server-validated with
+  length limits, honeypot and rate limits; messages are private to the
+  owner (admins have no general inbox access — only the abuse-report
+  route). Inbox: search, status filters, unread badge, archive/restore,
+  delete, reply via your own email app (AstroPages does not send email).
+- **Version history** (`/dashboard/portfolios/main/history`) — named
+  versions, an automatic snapshot on every publish, preview, and a safe
+  restore flow (backup current draft → restore to draft → publish
+  separately; the live site is never silently overwritten). Duplicate
+  creates a saved draft copy with a unique slug. Note: each account has
+  one active publishable portfolio; duplicates are restored to become
+  active. Limits: 50 versions, 10 résumés per account.
+- **Readiness checklist** on the overview — real progress from actual
+  items (name, headline, biography, project, contact method, previewed,
+  published) linking to the relevant editor panel, plus optional
+  suggestions. It is not a quality or hiring-probability score.
+- **Pricing is USD**: Free $0, Pro **$3/month** by default, configurable in
+  Admin → Settings (stored as `pro_price_usd` in platform settings).
+  Payment confirmation stays manual — no card collection, no simulated
+  payment success.
+
+### How to test
+
+As a regular user: register → onboarding → Live Editor (edit, watch
+autosave, undo/redo, device previews) → Templates (preview, cancel, apply)
+→ publish → open `/p/<slug>` in a private window (contact form, case-study
+links, Share/QR) → send yourself a message → check Inbox + Analytics →
+Résumé Builder (import, switch templates, Download PDF) → Version history
+(save a named version, change something, restore, confirm the live page is
+unchanged until you republish). As an admin: Admin Panel link appears only
+for admins; check Settings (Pro price USD, new feature flags), and confirm
+a normal user cannot open `/admin` or read another user's inbox/résumés.
 
 ## Costs and limits
 

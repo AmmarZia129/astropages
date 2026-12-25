@@ -58,7 +58,7 @@ insert into public.platform_settings (key, value) values
   ('general',      '{"name":"AstroPages","description":"Create, customize and publish your professional portfolio in minutes. No coding required.","contact_email":""}'::jsonb),
   ('announcement', '{"text":"","visible":false}'::jsonb),
   ('branding',     '{"logo_url":"","favicon_url":"","accent":""}'::jsonb),
-  ('plans',        '{"pro_price_pkr":1000,"free_features":["5 free templates, light & dark","No-code editor with real-time preview","Publish to a public AstroPages link"],"pro_features":["All 7 premium templates","Remove AstroPages branding","Custom colours and section ordering"]}'::jsonb),
+  ('plans',        '{"pro_price_usd":3,"free_features":["5 free templates, light & dark","No-code editor with real-time preview","Publish to a public AstroPages link"],"pro_features":["All 7 premium templates","Remove AstroPages branding","Custom colours and section ordering"]}'::jsonb),
   ('platform',     '{"registration_enabled":true,"maintenance_mode":false,"maintenance_message":"AstroPages is briefly down for maintenance. Please check back soon.","default_theme":"system"}'::jsonb),
   ('showcase',     '{"featured_portfolios_enabled":true,"featured_templates_enabled":true}'::jsonb)
 on conflict (key) do nothing;

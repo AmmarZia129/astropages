@@ -3,6 +3,7 @@ import React,{useEffect,useMemo,useState} from "react";
 import {Github,Linkedin,Globe,Mail,Twitter,ExternalLink,GraduationCap,Briefcase,MapPin,ShieldCheck,Code2,Sparkles,Download,X,Send,CalendarCheck,Camera,Terminal,Star} from "lucide-react";
 import type {PortfolioData,Project} from "@/types";
 import {DEFAULT_APPEARANCE,normalizeAppearance,resolveTemplateId,templateMeta} from "@/types";
+import {uniqueProjectSlugs} from "@/lib/utilities/logic";
 import {resolvePortfolioMode} from "@/lib/utilities/logic";
 
 /* Portfolio rendering is deliberately independent of the AstroPages app
@@ -62,7 +63,8 @@ function useSystemDark(){
  return dark;
 }
 function Socials({d,p}:{d:PortfolioData;p:Pal}){
- const items=[{u:d.socials.github,I:Github,l:"GitHub"},{u:d.socials.linkedin,I:Linkedin,l:"LinkedIn"},{u:d.socials.website,I:Globe,l:"Website"},{u:d.socials.twitter,I:Twitter,l:"Twitter"},{u:d.email?"mailto:"+d.email:"",I:Mail,l:"Email"}].filter(x=>x.u);
+ const showEmail=d.contact?.showEmail!==false;
+ const items=[{u:d.socials.github,I:Github,l:"GitHub"},{u:d.socials.linkedin,I:Linkedin,l:"LinkedIn"},{u:d.socials.website,I:Globe,l:"Website"},{u:d.socials.twitter,I:Twitter,l:"Twitter"},{u:showEmail&&d.email?"mailto:"+d.email:"",I:Mail,l:"Email"}].filter(x=>x.u);
  if(!items.length)return null;
  return <div className="flex gap-2 flex-wrap">{items.map(({u,I,l})=><a key={l} href={u} target="_blank" rel="noreferrer" aria-label={l} className="grid place-items-center w-9 h-9 rounded-full" style={{border:`1px solid ${p.border}`,color:p.fg}}><I size={16}/></a>)}</div>;
 }
@@ -73,12 +75,13 @@ function Avatar({d,p,cls}:{d:PortfolioData;p:Pal;cls:string}){
 }
 const gradTile=(p:Pal,i:number)=>`linear-gradient(135deg,${i%2?p.secondary:p.accent},${i%2?p.accent:p.secondary})`;
 
-interface SecProps{d:PortfolioData;p:Pal;variant:string;exclude?:string[];order?:string[];onLightbox?:(pr:Project)=>void}
-function Sections({d,p,variant,exclude=[],order,onLightbox}:SecProps){
+interface SecProps{d:PortfolioData;p:Pal;variant:string;exclude?:string[];order?:string[];onLightbox?:(pr:Project)=>void;publicSlug?:string;contactSlot?:React.ReactNode}
+function Sections({d,p,variant,exclude=[],order,onLightbox,publicSlug,contactSlot}:SecProps){
  const a=normalizeAppearance(d.appearance);
  const seq=(order??a.sections).filter(s=>!a.hidden.includes(s)&&!exclude.includes(s));
  const radius=a.radius;
- const heading=(t:string)=>{
+ const heading=(raw:string,sectionKey?:string)=>{
+   const t=sectionKey&&d.sectionTitles?.[sectionKey]?d.sectionTitles[sectionKey]:raw;
    if(variant==="terminal")return <h2 className="font-mono2 font-bold text-lg" style={{color:p.accent}}>$ {t.toLowerCase().replace(/ /g,"-")}</h2>;
    if(variant==="editorial")return <h2 className="font-serif2 text-3xl border-b-2 pb-2" style={{borderColor:p.fg}}>{t}</h2>;
    if(variant==="corporate")return <h2 className="text-xs font-bold uppercase tracking-[.25em]" style={{color:p.accent}}>{t}</h2>;
@@ -88,17 +91,21 @@ function Sections({d,p,variant,exclude=[],order,onLightbox}:SecProps){
  };
  const cardStyle:React.CSSProperties=variant==="minimal"||variant==="editorial"
    ?{borderTop:`1px solid ${p.border}`,paddingTop:"1.5rem"}
+   :a.cardStyle==="flat"?{padding:"1.5rem"}
+   :a.cardStyle==="elevated"?{background:p.card,border:`1px solid ${p.border}`,borderRadius:radius,padding:"1.5rem",boxShadow:"0 18px 40px rgba(0,0,0,.18)"}
    :{background:p.card,border:`1px solid ${p.border}`,borderRadius:radius,padding:"1.5rem"};
  const chip=(t:string)=><span key={t} className="px-2.5 py-1 rounded-full text-xs font-medium" style={{background:p.chip,color:p.fg}}>{t}</span>;
- const links=(pr:Project)=><div className="flex gap-4 mt-4 text-sm font-medium">
-   {pr.url&&<a className="inline-flex items-center gap-1" style={{color:p.accent}} href={pr.url} target="_blank" rel="noreferrer">Live <ExternalLink size={13}/></a>}
-   {pr.repo&&<a className="inline-flex items-center gap-1" style={{color:p.accent}} href={pr.repo} target="_blank" rel="noreferrer">Code <Github size={13}/></a>}</div>;
+ const slugs=uniqueProjectSlugs(d.projects);
+ const links=(pr:Project)=><div className="flex flex-wrap gap-4 mt-4 text-sm font-medium">
+   {publicSlug&&<a className="inline-flex items-center gap-1 font-semibold" style={{color:p.accent}} href={`/p/${publicSlug}/projects/${slugs.get(pr.id)}`}>View case study →</a>}
+   {pr.url&&<a className="inline-flex items-center gap-1" style={{color:p.accent}} href={pr.url} target="_blank" rel="noreferrer" data-track="external">Live <ExternalLink size={13}/></a>}
+   {pr.repo&&<a className="inline-flex items-center gap-1" style={{color:p.accent}} href={pr.repo} target="_blank" rel="noreferrer" data-track="external">Code <Github size={13}/></a>}</div>;
  const projectCard=(pr:Project,i:number,span=false)=>(
    <article key={pr.id} className={span?"sm:col-span-2":""} style={cardStyle}>
      {pr.image
        ?<img src={pr.image} alt={pr.title} loading="lazy" className="w-full h-44 object-cover mb-4" style={{borderRadius:Math.max(radius-4,0)}}/>
        :<div className="w-full h-28 mb-4 grid place-items-center font-display font-extrabold text-2xl text-white/90" style={{borderRadius:Math.max(radius-4,0),background:gradTile(p,i)}} aria-hidden="true">{pr.title.slice(0,1)}</div>}
-     <h3 className="font-bold text-lg">{pr.title}</h3>
+     <h3 className="font-bold text-lg">{pr.title}{pr.featured&&<span className="ml-2 align-middle text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full" style={{background:p.chip,color:p.accent}}>Featured</span>}</h3>{pr.category&&<p className="text-xs font-semibold uppercase tracking-wider mt-1" style={{color:p.accent}}>{pr.category}</p>}
      <p className="text-sm mt-2 leading-relaxed" style={{color:p.muted}}>{pr.description}</p>
      {pr.technologies.length>0&&<div className="flex flex-wrap gap-1.5 mt-3">{pr.technologies.map(chip)}</div>}
      {links(pr)}
@@ -118,7 +125,7 @@ function Sections({d,p,variant,exclude=[],order,onLightbox}:SecProps){
        </div></section>;
    }
    if(variant==="creative"&&layout==="grid"){
-     return <section>{heading("Selected Work")}<div className="space-y-10 mt-6">
+     return <section>{heading("Selected Work","projects")}<div className="space-y-10 mt-6">
        {d.projects.map((pr,i)=>(
          <article key={pr.id} className={`grid md:grid-cols-2 gap-6 items-center ${i%2?"md:[direction:rtl]":""}`}>
            <div className="[direction:ltr]">{pr.image?<img src={pr.image} alt={pr.title} loading="lazy" className="w-full h-72 object-cover" style={{borderRadius:radius}}/>
@@ -132,7 +139,7 @@ function Sections({d,p,variant,exclude=[],order,onLightbox}:SecProps){
    }
    if(variant==="editorial"&&layout==="grid"&&d.projects.length>1){
      const [first,...rest]=d.projects;
-     return <section>{heading("Featured Work")}
+     return <section>{heading("Featured Work","projects")}
        <article className="mt-6">{first.image&&<img src={first.image} alt={first.title} loading="lazy" className="w-full h-80 object-cover"/>}
          <h3 className="font-serif2 text-4xl mt-5">{first.title}</h3>
          <p className="mt-3 leading-relaxed md:columns-2 gap-8" style={{color:p.muted}}>{first.description}</p>{links(first)}</article>
@@ -149,7 +156,7 @@ function Sections({d,p,variant,exclude=[],order,onLightbox}:SecProps){
          </article>))}
      </div></section>;
    }
-   return <section>{heading("Projects")}
+   return <section>{heading("Projects","projects")}
      <div className="grid gap-4 mt-5 sm:grid-cols-2">
        {d.projects.map((pr,i)=>projectCard(pr,i,variant==="bento"&&i===0))}
      </div></section>;
@@ -165,41 +172,56 @@ function Sections({d,p,variant,exclude=[],order,onLightbox}:SecProps){
        </div>)}
      </div></section>);
  const render=(s:string)=>{
-   if(s==="about"&&d.about)return <section key={s} style={cardStyle}>{heading("About")}
+   if(s==="about"&&d.about)return <section key={s} style={cardStyle}>{heading("About","about")}
      <p className={`mt-3 leading-relaxed ${variant==="editorial"?"md:columns-2 gap-8 first-letter:font-serif2 first-letter:text-5xl first-letter:float-left first-letter:mr-2 first-letter:leading-none":""}`} style={{color:p.muted}}>{d.about}</p></section>;
    if(s==="skills"&&d.skills.length){
-     if(variant==="cyber")return <section key={s} style={cardStyle}>{heading("Skills")}
+     if(variant==="cyber")return <section key={s} style={cardStyle}>{heading("Skills","skills")}
        <div className="mt-5 space-y-4">{d.skills.map((sk,i)=>{const pct=92-((i*11)%34);return <div key={sk}>
          <div className="flex justify-between text-sm font-medium"><span>{sk}</span><span style={{color:p.accent}}>{pct}%</span></div>
          <div className="h-2 rounded-full mt-1.5" style={{background:p.chip}} role="img" aria-label={`${sk} proficiency ${pct} percent`}>
            <div className="h-full rounded-full" style={{width:pct+"%",background:`linear-gradient(90deg,${p.accent},${p.secondary})`}}/></div>
        </div>})}</div></section>;
-     if(variant==="terminal")return <section key={s} style={cardStyle}>{heading("Tech Stack")}
+     if(variant==="terminal")return <section key={s} style={cardStyle}>{heading("Tech Stack","skills")}
        <ul className="mt-4 font-mono2 text-sm space-y-1.5">{d.skills.map(sk=><li key={sk}><span style={{color:p.accent}}>+</span> {sk}</li>)}</ul></section>;
-     return <section key={s} style={cardStyle}>{heading("Skills")}
+     return <section key={s} style={cardStyle}>{heading("Skills","skills")}
        <div className="flex flex-wrap gap-2 mt-4">{d.skills.map(sk=><span key={sk} className="px-3 py-1.5 rounded-full text-sm font-medium" style={{background:p.chip,color:p.fg}}>{sk}</span>)}</div></section>;
    }
    if(s==="projects")return <React.Fragment key={s}>{projects()}</React.Fragment>;
    if(s==="education"&&d.education.length){
      if(variant==="corporate"||variant==="student")return <React.Fragment key={s}>{timeline(d.education.map(e=>({id:e.id,head:e.degree,sub:`${e.institution} · ${e.start}–${e.end}`,desc:e.description})),"Education",GraduationCap)}</React.Fragment>;
-     return <section key={s} style={cardStyle}>{heading("Education")}
+     return <section key={s} style={cardStyle}>{heading("Education","education")}
        {d.education.map(e=><div key={e.id} className="mt-4 flex gap-3"><GraduationCap style={{color:p.accent}} className="shrink-0 mt-0.5"/>
          <div><p className="font-bold">{e.degree}</p><p style={{color:p.muted}}>{e.institution} · {e.start}–{e.end}</p>
          {e.description&&<p className="text-sm mt-1" style={{color:p.muted}}>{e.description}</p>}</div></div>)}</section>;
    }
    if(s==="experience"&&d.experience.length){
      if(variant==="corporate"||variant==="student")return <React.Fragment key={s}>{timeline(d.experience.map(e=>({id:e.id,head:`${e.title} · ${e.company}`,sub:`${e.start}–${e.end}`,desc:e.description})),variant==="student"?"Achievements & Experience":"Experience",Briefcase)}</React.Fragment>;
-     return <section key={s} style={cardStyle}>{heading("Experience")}
+     return <section key={s} style={cardStyle}>{heading("Experience","experience")}
        {d.experience.map(e=><div key={e.id} className="mt-4 flex gap-3"><Briefcase style={{color:p.accent}} className="shrink-0 mt-0.5"/>
          <div><p className="font-bold">{e.title} · {e.company}</p><p style={{color:p.muted}}>{e.start}–{e.end}</p>
          {e.description&&<p className="text-sm mt-1" style={{color:p.muted}}>{e.description}</p>}</div></div>)}</section>;
    }
-   if(s==="contact")return <section key={s} style={cardStyle}>{heading("Contact")}
-     <p className="mt-3" style={{color:p.muted}}>{d.email?`Reach me at ${d.email}`:"Connect with me through the links below."}</p>
-     <div className="mt-4"><Socials d={d} p={p}/></div></section>;
+   if(s==="certifications"&&d.certifications?.length)return <section key={s} style={cardStyle}>{heading("Certifications","certifications")}
+     <div className="mt-4 space-y-3">{d.certifications.map(c=><div key={c.id} className="flex gap-3">
+       <ShieldCheck style={{color:p.accent}} className="shrink-0 mt-0.5"/>
+       <div><p className="font-bold">{c.url?<a href={c.url} target="_blank" rel="noreferrer" data-track="external" className="hover:underline">{c.name}</a>:c.name}</p>
+       <p className="text-sm" style={{color:p.muted}}>{[c.issuer,c.year].filter(Boolean).join(" · ")}</p></div></div>)}</div></section>;
+   if(s==="achievements"&&d.achievements?.length)return <section key={s} style={cardStyle}>{heading("Achievements","achievements")}
+     <div className="mt-4 space-y-3">{d.achievements.map(x=><div key={x.id} className="flex gap-3">
+       <Star style={{color:p.accent}} className="shrink-0 mt-0.5"/>
+       <div><p className="font-bold">{x.title}{x.year&&<span className="font-medium" style={{color:p.muted}}> · {x.year}</span>}</p>
+       {x.description&&<p className="text-sm mt-0.5" style={{color:p.muted}}>{x.description}</p>}</div></div>)}</div></section>;
+   if(s.startsWith("custom:")){const cs=d.customSections?.find(c=>"custom:"+c.id===s);
+     if(cs&&cs.body)return <section key={s} style={cardStyle}>{heading(cs.title||"More")}
+       {cs.body.split(/\n{2,}/).map((para,i)=><p key={i} className="mt-3 leading-relaxed whitespace-pre-line" style={{color:p.muted}}>{para}</p>)}</section>;
+     return null;}
+   if(s==="contact")return <section key={s} style={cardStyle}>{heading("Contact","contact")}
+     <p className="mt-3" style={{color:p.muted}}>{d.contact?.showEmail!==false&&d.email?`Reach me at ${d.email}`:"Send me a message or connect through the links below."}</p>
+     {contactSlot&&<div className="mt-5">{contactSlot}</div>}
+     <div className="mt-5"><Socials d={d} p={p}/></div></section>;
    return null;
  };
- return <div className="space-y-6">{seq.map(render)}</div>;
+ return <div className={a.sectionSpacing==="compact"?"space-y-3":a.sectionSpacing==="spacious"?"space-y-10":"space-y-6"}>{seq.map(render)}</div>;
 }
 
 function useTyping(text:string,enabled:boolean){
@@ -237,7 +259,7 @@ function ContactForm({d,p}:{d:PortfolioData;p:Pal}){
  </form>;
 }
 
-export default function PortfolioView({d,branding=true}:{d:PortfolioData;branding?:boolean}){
+export default function PortfolioView({d,branding=true,publicSlug,contactSlot}:{d:PortfolioData;branding?:boolean;publicSlug?:string;contactSlot?:React.ReactNode}){
  const systemDark=useSystemDark();
  const a=normalizeAppearance(d.appearance);
  const tid=resolveTemplateId(d.template);
@@ -282,7 +304,7 @@ export default function PortfolioView({d,branding=true}:{d:PortfolioData;brandin
        <div className="mt-5"><Socials d={d} p={p}/></div></div>
      {a.heroLayout!=="minimal"&&<Avatar d={d} p={p} cls="w-24 h-24 rounded-full text-2xl"/>}
    </div>
-   <div className="mt-10"><Sections d={d} p={p} variant="minimal"/></div>{foot}</div>);
+   <div className="mt-10"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="minimal"/></div>{foot}</div>);
 
  if(tid==="developer-terminal")return wrap(<div className="max-w-4xl mx-auto px-5 py-12 font-mono2">
    <div className="rounded-2xl overflow-hidden" style={{border:`1px solid ${p.border}`,background:p.card}}>
@@ -300,7 +322,7 @@ export default function PortfolioView({d,branding=true}:{d:PortfolioData;brandin
        <div className="mt-6"><Socials d={d} p={p}/></div>
      </div>
    </div>
-   <div className="mt-8"><Sections d={d} p={p} variant="terminal"/></div>{foot}</div>);
+   <div className="mt-8"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="terminal"/></div>{foot}</div>);
 
  if(tid==="bento-grid")return wrap(<div className="max-w-5xl mx-auto px-5 py-12"
    style={gradient?undefined:{background:`radial-gradient(700px 400px at 80% -10%,${p.accent}40,transparent)`}}>
@@ -321,7 +343,7 @@ export default function PortfolioView({d,branding=true}:{d:PortfolioData;brandin
        <p className="font-display font-bold">A little about me</p>
        <p className="text-sm mt-2 leading-relaxed" style={{color:p.muted}}>{d.about||d.intro}</p></div>
    </div>
-   <div className="mt-6"><Sections d={d} p={p} variant="bento" exclude={["about","skills"]}/></div>{foot}</div>);
+   <div className="mt-6"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="bento" exclude={["about","skills"]}/></div>{foot}</div>);
 
  if(tid==="creative-studio")return wrap(<div className="max-w-6xl mx-auto px-5 py-12">
    <nav className="flex items-center justify-between text-sm font-semibold">
@@ -334,7 +356,7 @@ export default function PortfolioView({d,branding=true}:{d:PortfolioData;brandin
    </div>
    {d.skills.length>0&&<div className="flex flex-wrap gap-x-6 gap-y-2 py-5 font-display font-bold uppercase text-sm" style={{borderTop:`2px solid ${p.fg}`,borderBottom:`2px solid ${p.fg}`}}>
      {d.skills.map(s=><span key={s}>{s}<span style={{color:p.accent}}> ✦</span></span>)}</div>}
-   <div className="mt-12"><Sections d={d} p={p} variant="creative" exclude={["skills"]}/></div>{foot}</div>);
+   <div className="mt-12"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="creative" exclude={["skills"]}/></div>{foot}</div>);
 
  if(tid==="cyber-neon")return wrap(<div className="max-w-5xl mx-auto px-5 py-12">
    <nav className="flex items-center justify-between">
@@ -347,12 +369,12 @@ export default function PortfolioView({d,branding=true}:{d:PortfolioData;brandin
        <p className="text-lg mt-5 leading-relaxed max-w-xl" style={{color:p.muted}}>{d.intro}</p>
        <div className="mt-5"><Availability d={d} p={p}/></div>
        <div className="flex gap-3 mt-7 pf-no-print">
-         <a href="#pf-projects" className="rounded-xl px-5 py-2.5 font-semibold" style={{background:p.accent,color:p.onAccent}}>View Projects</a>
+         <a href="#pf-projects" className="px-5 py-2.5 font-semibold" style={{background:p.accent,color:p.onAccent,borderRadius:a.buttonStyle==="pill"?999:a.buttonStyle==="outline"?12:12, ...(a.buttonStyle==="outline"?{background:"transparent",border:`2px solid ${p.accent}`,color:p.accent}:{})}}>View Projects</a>
          <a href="#pf-contact" className="rounded-xl px-5 py-2.5 font-semibold" style={{border:`1px solid ${p.border}`}}>Contact</a></div>
        <div className="mt-7"><Socials d={d} p={p}/></div></div>
      {a.heroLayout!=="minimal"&&<Avatar d={d} p={p} cls="w-48 h-48 rounded-[2rem] text-5xl"/>}
    </div>
-   <div id="pf-projects"><Sections d={d} p={p} variant="cyber"/></div>{foot}</div>,
+   <div id="pf-projects"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="cyber"/></div>{foot}</div>,
    gradient?undefined:{backgroundImage:`linear-gradient(${p.border} 1px,transparent 1px),linear-gradient(90deg,${p.border} 1px,transparent 1px),radial-gradient(800px 450px at 85% -10%,${p.accent}2e,transparent),radial-gradient(600px 400px at 0% 20%,${p.secondary}26,transparent)`,backgroundSize:"44px 44px,44px 44px,100% 100%,100% 100%"});
 
  if(tid==="corporate-executive")return wrap(<div className="max-w-4xl mx-auto px-6 py-14">
@@ -369,7 +391,7 @@ export default function PortfolioView({d,branding=true}:{d:PortfolioData;brandin
        <div className="mt-5"><Availability d={d} p={p}/></div></div>
      {a.heroLayout!=="minimal"&&<Avatar d={d} p={p} cls="w-44 h-56 text-4xl"/>}
    </div>
-   <Sections d={d} p={p} variant="corporate"/>{foot}</div>);
+   <Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="corporate"/>{foot}</div>);
 
  if(tid==="glass-studio")return wrap(<div className="max-w-5xl mx-auto px-5 py-14">
    <div className={`${mode==="dark"?"pf-glass-dark":"pf-glass"} p-8 sm:p-12 text-center`} style={{border:`1px solid ${p.border}`,borderRadius:a.radius+10}}>
@@ -380,7 +402,7 @@ export default function PortfolioView({d,branding=true}:{d:PortfolioData;brandin
      <div className="mt-6 flex justify-center"><Socials d={d} p={p}/></div>
      <div className="mt-5"><Availability d={d} p={p}/></div>
    </div>
-   <div className="mt-6 [&_section]:backdrop-blur-md"><Sections d={d} p={p} variant="glass"/></div>{foot}</div>,
+   <div className="mt-6 [&_section]:backdrop-blur-md"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="glass"/></div>{foot}</div>,
    gradient?undefined:{background:`radial-gradient(700px 420px at 15% 0%,${p.accent}45,transparent),radial-gradient(700px 420px at 90% 25%,${p.secondary}40,transparent),${p.bg}`});
 
  if(tid==="editorial-magazine")return wrap(<div className="max-w-5xl mx-auto px-6 py-12">
@@ -390,7 +412,7 @@ export default function PortfolioView({d,branding=true}:{d:PortfolioData;brandin
      <p className="mt-4 max-w-2xl mx-auto leading-relaxed italic" style={{color:p.muted}}>{d.intro}</p>
      <div className="mt-5 flex justify-center"><Socials d={d} p={p}/></div>
    </header>
-   <div className="mt-10"><Sections d={d} p={p} variant="editorial"/></div>{foot}</div>);
+   <div className="mt-10"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="editorial"/></div>{foot}</div>);
 
  if(tid==="student-launch")return wrap(<div className="max-w-4xl mx-auto px-5 py-12">
    <div className="p-8" style={{background:p.card,border:`1px solid ${p.border}`,borderRadius:a.radius+6}}>
@@ -403,7 +425,7 @@ export default function PortfolioView({d,branding=true}:{d:PortfolioData;brandin
      <p className="mt-6 leading-relaxed" style={{color:p.muted}}>{d.intro}</p>
      <div className="mt-5"><Socials d={d} p={p}/></div>
    </div>
-   <div className="mt-6"><Sections d={d} p={p} variant="student"
+   <div className="mt-6"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="student"
      order={["education","projects","skills","experience","about","contact"]}/></div>{foot}</div>);
 
  if(tid==="photography-gallery"){
@@ -422,7 +444,7 @@ export default function PortfolioView({d,branding=true}:{d:PortfolioData;brandin
        </div>
      </div>
      <div className="max-w-6xl mx-auto px-5 py-12">
-       <Sections d={d} p={p} variant="photography" onLightbox={setLightbox}/>{foot}
+       <Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="photography" onLightbox={setLightbox}/>{foot}
      </div></div>);
  }
 
@@ -449,11 +471,11 @@ export default function PortfolioView({d,branding=true}:{d:PortfolioData;brandin
          <a href="#pf-contact-form" className="mt-5 font-semibold text-sm" style={{color:p.accent}}>Enquire →</a>
        </article>)}
      </div></section>}
-   <div className="mt-10"><Sections d={d} p={p} variant="freelancer" exclude={["projects","contact"]}/></div>
+   <div className="mt-10"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="freelancer" exclude={["projects","contact"]}/></div>
    <section id="pf-contact-form" className="mt-6 p-6 sm:p-8" style={{background:p.card,border:`1px solid ${p.border}`,borderRadius:a.radius}}>
      <h2 className="font-display font-extrabold text-3xl">Let’s work together</h2>
-     <p className="mt-2" style={{color:p.muted}}>Tell me what you are building and I will reply with next steps{d.email?` — or email ${d.email} directly`:""}.</p>
-     <ContactForm d={d} p={p}/>
+     <p className="mt-2" style={{color:p.muted}}>Tell me what you are building and I will reply with next steps{d.contact?.showEmail!==false&&d.email?` — or email ${d.email} directly`:""}.</p>
+     {contactSlot??<ContactForm d={d} p={p}/>}
      <div className="mt-6"><Socials d={d} p={p}/></div>
    </section>{foot}</div>);
 
@@ -470,6 +492,6 @@ export default function PortfolioView({d,branding=true}:{d:PortfolioData;brandin
      <div className="mt-6"><Availability d={d} p={p}/></div>
      <div className="mt-7"><Socials d={d} p={p}/></div>
    </div>
-   <div className="mt-12 [&_article]:shadow-xl"><Sections d={d} p={p} variant="cosmic"/></div>{foot}</div>,
+   <div className="mt-12 [&_article]:shadow-xl"><Sections d={d} p={p} publicSlug={publicSlug} contactSlot={contactSlot} variant="cosmic"/></div>{foot}</div>,
    gradient?undefined:{backgroundImage:`${stars},radial-gradient(900px 500px at 50% -10%,${p.accent}38,transparent),radial-gradient(700px 420px at 90% 30%,${p.secondary}2b,transparent)`,backgroundColor:p.bg});
 }

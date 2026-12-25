@@ -79,9 +79,9 @@ export default function AdminSettingsPage(){
    <Card className="p-5 space-y-4">
      <div><h2 className="font-display font-bold text-lg">Plans</h2>
        <p className="text-sm text-muted-foreground mt-0.5">Price and feature lists shown on the pricing page. Entitlements stay manual — no live billing.</p></div>
-     <label className="block text-sm font-medium">Pro price (PKR / month)
-       <input type="number" min={0} max={1000000} value={draft.plans.pro_price_pkr}
-         onChange={e=>setDraft({...draft,plans:{...draft.plans,pro_price_pkr:Number(e.target.value)}})}
+     <label className="block text-sm font-medium">Pro price (USD $ / month)
+       <input type="number" min={0} max={10000} step="0.01" value={draft.plans.pro_price_usd}
+         onChange={e=>setDraft({...draft,plans:{...draft.plans,pro_price_usd:Number(e.target.value)}})}
          className={`${inputClsAdmin} w-full mt-1.5`}/></label>
      <label className="block text-sm font-medium">Free features (one per line)
        <textarea value={lines(draft.plans.free_features)} rows={4}

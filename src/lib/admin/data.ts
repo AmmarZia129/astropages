@@ -74,7 +74,7 @@ function seedDemo():DemoDB{
     previews:60+i*23,selections:9+i*4}));
   return{users,portfolios,templates,
     requests:[
-      {id:"demo-r1",user_id:"demo-u1",email:"maya@example.com",method:"easypaisa",note:"Paid PKR 1,000 — screenshot shared on WhatsApp.",status:"pending",created_at:daysAgo(1)},
+      {id:"demo-r1",user_id:"demo-u1",email:"maya@example.com",method:"easypaisa",note:"Paid $3 — screenshot shared on WhatsApp.",status:"pending",created_at:daysAgo(1)},
       {id:"demo-r2",user_id:"demo-u3",email:"sofia@example.com",method:"bank",note:"",status:"pending",created_at:daysAgo(3)},
       {id:"demo-r3",user_id:"demo-u2",email:"daniel@example.com",method:"jazzcash",note:"",status:"approved",created_at:daysAgo(18),decided_at:daysAgo(18),pro_expires_at:daysAgo(-12)},
     ],

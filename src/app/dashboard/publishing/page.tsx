@@ -1,10 +1,11 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
-import { Rocket, Copy, ExternalLink, Globe, EyeOff, CheckCircle2, FilePenLine } from "lucide-react";
+import { Rocket, Copy, ExternalLink, Globe, EyeOff, CheckCircle2, FilePenLine, Share2 } from "lucide-react";
 import Shell from "@/components/dashboard/Shell";
 import { Btn, Card, Confirm, Field, inputCls, useToast } from "@/components/ui/ui";
 import { useApp } from "@/lib/store";
 import { slugify, validateSlug } from "@/lib/utilities/logic";
+import ShareDialog from "@/components/share/ShareDialog";
 
 const fmt = (iso: string | null) => {
   if (!iso) return "—";
@@ -19,6 +20,7 @@ export default function PublishingPage() {
   const [origin, setOrigin] = useState("");
   const [busy, setBusy] = useState<"publish" | "unpublish" | null>(null);
   const [confirmUnpublish, setConfirmUnpublish] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const touched = useRef(false);
 
   useEffect(() => { setOrigin(window.location.origin); }, []);
@@ -45,7 +47,10 @@ export default function PublishingPage() {
     const err = await publish();
     setBusy(null);
     if (err) toast(err, "err");
-    else toast(data.published ? "Republished — visitors now see your latest version." : "Published! Your portfolio is live.");
+    else {
+      toast(data.published ? "Republished — visitors now see your latest version." : "Published! Your portfolio is live.");
+      setShareOpen(true);
+    }
   };
 
   const onUnpublish = async () => {
@@ -135,6 +140,12 @@ export default function PublishingPage() {
               className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted2 hover:bg-muted hover:text-mist disabled:opacity-40">
               <Copy size={13} />Copy
             </button>
+            {data.published && check.ok && (
+              <button type="button" onClick={() => setShareOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted2 hover:bg-muted hover:text-mist">
+                <Share2 size={13} />Share + QR
+              </button>
+            )}
             {data.published && check.ok ? (
               <a href={publicPath} target="_blank" rel="noreferrer"
                 className="inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-muted2 hover:bg-muted hover:text-mist">
@@ -176,6 +187,7 @@ export default function PublishingPage() {
       <Confirm open={confirmUnpublish} title="Unpublish your portfolio?"
         body="Your public page will stop being reachable immediately. Your draft, content and slug are kept, and you can republish any time."
         onCancel={() => setConfirmUnpublish(false)} onConfirm={onUnpublish} />
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} data={data} url={publicUrl} />
     </Shell>
   );
 }

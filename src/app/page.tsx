@@ -116,7 +116,7 @@ const PRO_FEATURES = [
 const FAQS = [
   { q: "How does publishing work?", a: "When you are happy with your portfolio, choose your public slug (for example, your-name) and hit Publish. Your page goes live at your AstroPages link immediately, and that link is what you share. You can unpublish at any time to take it offline." },
   { q: "Do I need to know how to code?", a: "No. AstroPages is a fully no-code builder: you fill in forms for your details and projects, pick a template, adjust colors and fonts with simple controls, and publish. There is no HTML, CSS or hosting setup involved." },
-  { q: "What is the difference between Free and Pro?", a: "Free (PKR 0) includes 5 free templates, the full editor, and publishing to a public link with AstroPages branding. Pro (PKR 1,000/month) adds all 7 premium templates and Executive premium templates and removes AstroPages branding from your published page." },
+  { q: "What is the difference between Free and Pro?", a: "Free ($0) includes 5 free templates, the full editor, and publishing to a public link with AstroPages branding. Pro ($3/month) adds all 7 premium templates and Executive premium templates and removes AstroPages branding from your published page." },
   { q: "Can I edit my portfolio after publishing?", a: "Yes. Your editor keeps a working draft separate from the live page. Make changes whenever you like, preview them, and publish again to update your public page — your link stays the same." },
   { q: "Can I use my own custom domain?", a: "Not self-service yet, and we would rather be honest about that. Custom domains are on the Pro roadmap; in the meantime, Pro members can request manual domain configuration and we will help point their domain at their portfolio." },
 ];
@@ -276,7 +276,7 @@ export default function LandingPage() {
             <div className="mx-auto grid max-w-4xl gap-6 md:grid-cols-2">
               <Card className="flex flex-col p-8">
                 <h3 className="font-display text-xl font-bold">Free</h3>
-                <p className="mt-4 font-display text-5xl font-extrabold">PKR 0</p>
+                <p className="mt-4 font-display text-5xl font-extrabold">$0</p>
                 <p className="mt-1.5 text-sm text-muted2">forever</p>
                 <ul className="mt-7 flex-1 space-y-3 text-sm text-muted2">
                   {settings.plans.free_features.map((f) => (
@@ -291,7 +291,7 @@ export default function LandingPage() {
                     <h3 className="font-display text-xl font-bold">Pro</h3>
                     <span className="rounded-full bg-violet2/25 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300">Most polished</span>
                   </div>
-                  <p className="mt-4 font-display text-5xl font-extrabold">PKR {settings.plans.pro_price_pkr.toLocaleString()}<span className="text-lg font-semibold text-muted2">/month</span></p>
+                  <p className="mt-4 font-display text-5xl font-extrabold">${settings.plans.pro_price_usd}<span className="text-lg font-semibold text-muted2">/month</span></p>
                   <p className="mt-1.5 text-sm text-muted2">billed monthly, cancel anytime</p>
                   <ul className="mt-7 flex-1 space-y-3 text-sm text-muted2">
                     {settings.plans.pro_features.map((f) => (

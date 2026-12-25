@@ -18,6 +18,10 @@ import {
   Rocket,
   MessageSquare,
   Settings,
+  BarChart3,
+  FileText,
+  Inbox,
+  Layers,
   ShieldCheck,
   X,
 } from "lucide-react";
@@ -25,18 +29,26 @@ import { useApp } from "@/lib/store";
 import { Logo, useToast } from "@/components/ui/ui";
 import ThemeToggle from "@/components/theme/ThemeToggle";
 import type { Plan } from "@/types";
+import { unreadCount } from "@/lib/user/data";
 
 const NAV = [
   { href: "/dashboard", label: "Overview", Icon: LayoutDashboard },
-  { href: "/dashboard/editor", label: "Portfolio Editor", Icon: PenLine },
-  { href: "/dashboard/projects", label: "Projects", Icon: FolderGit2 },
+  { href: "/dashboard/portfolios", label: "My Portfolios", Icon: Layers },
   { href: "/dashboard/templates", label: "Templates", Icon: LayoutTemplate },
+  { href: "/dashboard/resume", label: "Résumé Builder", Icon: FileText },
+  { href: "/dashboard/analytics", label: "Analytics", Icon: BarChart3 },
+  { href: "/dashboard/inbox", label: "Inbox", Icon: Inbox },
+  { href: "/dashboard/settings", label: "Settings", Icon: Settings },
+  { href: "/dashboard/feedback", label: "Feedback", Icon: MessageSquare },
+];
+/* Existing tools stay reachable below the main navigation. */
+const TOOLS_NAV = [
+  { href: "/dashboard/portfolios/main/edit", label: "Live Editor", Icon: PenLine },
+  { href: "/dashboard/projects", label: "Projects", Icon: FolderGit2 },
   { href: "/dashboard/appearance", label: "Appearance", Icon: Palette },
   { href: "/dashboard/publishing", label: "Publishing", Icon: Rocket },
-  { href: "/dashboard/feedback", label: "Feedback", Icon: MessageSquare },
-  { href: "/dashboard/settings", label: "Settings", Icon: Settings },
 ];
-const MOBILE_NAV = [NAV[0], NAV[1], NAV[2], NAV[3], NAV[7]];
+const MOBILE_NAV = [NAV[0], TOOLS_NAV[0], NAV[2], NAV[5], NAV[6]];
 
 export default function Shell({
   title,
@@ -58,6 +70,10 @@ export default function Shell({
   const [drawer, setDrawer] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [unread, setUnread] = useState(0);
+  useEffect(() => {
+    if (user) void unreadCount(user.id).then(setUnread).catch(() => setUnread(0));
+  }, [user, pathname]);
 
   useEffect(() => {
     if (ready && !user) {
@@ -143,6 +159,21 @@ export default function Shell({
               : "text-muted2 hover:bg-muted hover:text-mist border border-transparent"
           }`}
         >
+          <Icon size={18} className={isActive(href) ? "text-accent shrink-0" : "shrink-0"} />
+          {!mini && <span className="truncate flex-1">{label}</span>}
+          {!mini && href === "/dashboard/inbox" && unread > 0 && (
+            <span className="rounded-full bg-accent text-ink text-[11px] font-bold px-2 py-0.5" aria-label={`${unread} unread messages`}>{unread}</span>
+          )}
+        </Link>
+      ))}
+      {!mini && <p className="px-3 pt-4 pb-1 text-[11px] font-bold uppercase tracking-widest text-muted2">Portfolio tools</p>}
+      {TOOLS_NAV.map(({ href, label, Icon }) => (
+        <Link key={href} href={href} title={mini ? label : undefined}
+          aria-current={isActive(href) ? "page" : undefined}
+          className={`flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${mini ? "justify-center px-0" : ""} ${
+            isActive(href)
+              ? "bg-gradient-to-r from-accent/20 to-violet2/20 text-mist border border-accent/30"
+              : "text-muted2 hover:bg-muted hover:text-mist border border-transparent"}`}>
           <Icon size={18} className={isActive(href) ? "text-accent shrink-0" : "shrink-0"} />
           {!mini && <span className="truncate">{label}</span>}
         </Link>
@@ -392,7 +423,7 @@ export default function Shell({
                   <div className="px-3 py-2 md:hidden"><ThemeToggle compact /></div>
                   <Link href="/dashboard/settings" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted">
                     <Settings size={16} /> Account settings</Link>
-                  {role === "admin" && (
+      {role === "admin" && (
                     <Link href="/admin" role="menuitem" className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-400/10">
                       <ShieldCheck size={16} /> Admin Panel</Link>
                   )}

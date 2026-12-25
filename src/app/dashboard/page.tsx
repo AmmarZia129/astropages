@@ -14,13 +14,18 @@ import {
   Palette,
   PenLine,
   Rocket,
+  Share2,
+  Inbox,
+  BarChart3,
 } from "lucide-react";
 import Shell from "@/components/dashboard/Shell";
 import PortfolioView from "@/components/templates/PortfolioView";
 import { Btn, Card, useToast } from "@/components/ui/ui";
 import { useApp } from "@/lib/store";
 import { templateMeta } from "@/types";
-import { completion } from "@/lib/utilities/logic";
+import { completion, readiness, readinessProgress } from "@/lib/utilities/logic";
+import ShareDialog from "@/components/share/ShareDialog";
+import { fetchAnalytics, fetchMessages, type ContactMessage } from "@/lib/user/data";
 
 function Ring({ pct }: { pct: number }) {
   const r = 34;
@@ -50,13 +55,26 @@ function Ring({ pct }: { pct: number }) {
 }
 
 export default function DashboardPage() {
-  const { data, plan, publish, unpublish, onboarded } = useApp();
+  const { data, plan, publish, unpublish, onboarded, user } = useApp();
   const toast = useToast();
   const [origin, setOrigin] = useState("");
   const [publishing, setPublishing] = useState(false);
   const [unpublishing, setUnpublishing] = useState(false);
 
-  useEffect(() => setOrigin(window.location.origin), []);
+  const [shareOpen, setShareOpen] = useState(false);
+  const [previewed, setPreviewed] = useState(false);
+  const [recent, setRecent] = useState<ContactMessage[]>([]);
+  const [views30, setViews30] = useState<number | null>(null);
+  useEffect(() => {
+    setOrigin(window.location.origin);
+    try { setPreviewed(localStorage.getItem("astropages:previewed") === "1"); } catch {}
+  }, []);
+  useEffect(() => {
+    if (!user) return;
+    fetchMessages(user.id).then(m => setRecent(m.filter(x => x.status !== "archived").slice(0, 3))).catch(() => setRecent([]));
+    fetchAnalytics(user.id, data.slug, 30).then(a => setViews30(a.totals.portfolio_view)).catch(() => setViews30(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
 
   const pct = completion(data);
   const template = templateMeta(data.template);
@@ -67,23 +85,9 @@ export default function DashboardPage() {
       })
     : "—";
 
-  const checklist = [
-    { done: !!data.name && !!data.title, label: "Add your name and title", href: "/dashboard/editor" },
-    { done: !!data.photo, label: "Upload a profile photo", href: "/dashboard/editor" },
-    { done: !!data.intro, label: "Write your one-line intro", href: "/dashboard/editor" },
-    { done: !!data.about, label: "Write your About section", href: "/dashboard/editor" },
-    { done: data.skills.length > 0, label: "Add your skills", href: "/dashboard/editor" },
-    { done: data.education.length > 0, label: "Add your education", href: "/dashboard/editor" },
-    { done: data.projects.length > 0, label: "Add at least one project", href: "/dashboard/projects" },
-    {
-      done: !!(data.socials.github || data.socials.linkedin),
-      label: "Link GitHub or LinkedIn",
-      href: "/dashboard/editor",
-    },
-    { done: !!data.slug, label: "Choose your portfolio URL", href: "/dashboard/publishing" },
-    { done: data.published, label: "Publish your portfolio", href: "/dashboard/publishing" },
-  ];
-  const missing = checklist.filter((c) => !c.done);
+  const checklist = readiness(data, previewed);
+  const missing = checklist.filter((c) => !c.done && !c.optional);
+  const readyPct = readinessProgress(checklist);
 
   async function copyUrl() {
     if (!publicUrl) return;
@@ -111,7 +115,7 @@ export default function DashboardPage() {
   }
 
   const actions = [
-    { href: "/dashboard/editor", label: "Edit portfolio", desc: "Name, story, skills & more", Icon: PenLine },
+    { href: "/dashboard/portfolios/main/edit", label: "Edit portfolio", desc: "Name, story, skills & more", Icon: PenLine },
     { href: "/dashboard/projects", label: "Manage projects", desc: `${data.projects.length} project${data.projects.length === 1 ? "" : "s"} so far`, Icon: FolderGit2 },
     { href: "/dashboard/templates", label: "Change template", desc: template ? `Currently ${template.name}` : "Pick a look", Icon: LayoutTemplate },
     { href: "/dashboard/appearance", label: "Appearance", desc: "Colours, fonts & sections", Icon: Palette },
@@ -275,12 +279,12 @@ export default function DashboardPage() {
           {/* Checklist / empty-state prompts */}
           <Card className="p-6">
             <h2 className="font-display font-bold text-lg">
-              {missing.length ? "Next steps" : "All steps complete"}
+              {missing.length ? `Portfolio readiness — ${readyPct}%` : "Portfolio ready to share"}
             </h2>
             {missing.length ? (
               <ul className="mt-4 space-y-1">
                 {checklist.map((c) => (
-                  <li key={c.label}>
+                  <li key={c.id}>
                     {c.done ? (
                       <span className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-muted2">
                         <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
@@ -301,11 +305,42 @@ export default function DashboardPage() {
               </ul>
             ) : (
               <p className="text-sm text-muted2 mt-3 leading-relaxed">
-                Name, story, skills, projects, links and a live URL — your portfolio is
+                Name, headline, biography, a project, contact method, preview and a live URL — your portfolio is
                 ready to share on applications, LinkedIn and your CV.
               </p>
             )}
           </Card>
+
+          {/* Recent messages + analytics */}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Card className="p-5">
+              <h2 className="font-display font-bold inline-flex items-center gap-2">
+                <Inbox size={16} className="text-accent" />Recent messages</h2>
+              {recent.length === 0 ? (
+                <p className="text-sm text-muted2 mt-2">No messages yet. Visitors can reach you through your portfolio contact form.</p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {recent.map(m => (
+                    <li key={m.id} className="text-sm">
+                      <Link href="/dashboard/inbox" className="hover:text-accent">
+                        <span className={m.status === "unread" ? "font-bold" : "font-medium"}>{m.sender_name}</span>
+                        <span className="text-muted2"> — {m.subject}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <Link href="/dashboard/inbox" className="inline-block mt-3 text-sm font-semibold text-accent hover:underline">Open inbox →</Link>
+            </Card>
+            <Card className="p-5">
+              <h2 className="font-display font-bold inline-flex items-center gap-2">
+                <BarChart3 size={16} className="text-accent" />Last 30 days</h2>
+              <p className="font-display font-extrabold text-3xl mt-2">
+                {views30 === null ? "—" : views30.toLocaleString()}</p>
+              <p className="text-sm text-muted2">portfolio page views (real tracked events)</p>
+              <Link href="/dashboard/analytics" className="inline-block mt-3 text-sm font-semibold text-accent hover:underline">View analytics →</Link>
+            </Card>
+          </div>
 
           {/* Quick actions */}
           <div>
@@ -346,16 +381,21 @@ export default function DashboardPage() {
               <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-card to-transparent" />
             </div>
             <div className="flex flex-wrap gap-3 px-5 py-4 border-t border-border">
-              <Btn href="/dashboard/editor" className="flex-1">
+              <Btn href="/dashboard/portfolios/main/edit" className="flex-1">
                 <PenLine size={15} /> Edit
               </Btn>
               {data.published && data.slug ? (
+                <>
                 <a
                   href={`/p/${data.slug}`} target="_blank" rel="noreferrer"
                   className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-border px-4 py-2.5 text-sm font-semibold text-mist hover:bg-muted transition"
                 >
                   View live <ExternalLink size={14} />
                 </a>
+                <Btn variant="ghost" onClick={() => setShareOpen(true)} className="flex-1">
+                  <Share2 size={15} /> Share
+                </Btn>
+                </>
               ) : (
                 <Btn variant="ghost" href="/dashboard/templates" className="flex-1">
                   <LayoutTemplate size={15} /> Templates
@@ -365,6 +405,7 @@ export default function DashboardPage() {
           </Card>
         </div>
       </div>
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} data={data} url={publicUrl} />
     </Shell>
   );
 }

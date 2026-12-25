@@ -40,7 +40,7 @@ function Nav() {
 
 type Cell = boolean | string;
 const ROWS: { label: string; free: Cell; pro: Cell }[] = [
-  { label: "Price", free: "PKR 0 forever", pro: "__PRO_PRICE__" },
+  { label: "Price", free: "$0 forever", pro: "__PRO_PRICE__" },
   { label: "5 free templates (Astro Minimal, Developer Terminal, Cyber Neon, Student Launch, Cosmic Motion)", free: true, pro: true },
   { label: "7 premium templates (Bento Grid, Creative Studio, Corporate Executive, Glass Studio, Editorial Magazine, Photography Gallery, Freelancer Pro)", free: false, pro: true },
   { label: "No-code editor with real-time preview", free: true, pro: true },
@@ -62,7 +62,7 @@ function CellValue({ v, pro = false }: { v: Cell; pro?: boolean }) {
 }
 
 const FAQS = [
-  { q: "Is the free plan really free?", a: "Yes — PKR 0, no credit card required. You get two templates, the full editor, and a published public link. The only difference on your page is a small “Built with AstroPages” line in the footer." },
+  { q: "Is the free plan really free?", a: "Yes — $0, no credit card required. You get two templates, the full editor, and a published public link. The only difference on your page is a small “Built with AstroPages” line in the footer." },
   { q: "How do I upgrade to Pro?", a: "Create your free account first, then open the Upgrade page in your dashboard and submit a payment request with your payment details. Once it is approved, Pro activates on your account and the premium templates unlock immediately." },
   { q: "What happens if I stop paying for Pro?", a: "Your account returns to the free plan. Your content and published link stay intact, AstroPages branding returns to your page, and if you were using a premium template you will be asked to switch to a free one before republishing." },
   { q: "Can I use my own custom domain?", a: "Not self-service yet. Custom domains are on the Pro roadmap; until then, Pro members can request manual configuration and we will help point their domain at their portfolio." },
@@ -120,7 +120,7 @@ export default function PricingPage() {
           <div className="mx-auto mt-14 grid max-w-4xl gap-6 md:grid-cols-2">
             <Card className="flex flex-col p-8">
               <h2 className="font-display text-xl font-bold">Free</h2>
-              <p className="mt-4 font-display text-5xl font-extrabold">PKR 0</p>
+              <p className="mt-4 font-display text-5xl font-extrabold">$0</p>
               <p className="mt-1.5 text-sm text-muted2">forever · no credit card required</p>
               <p className="mt-5 flex-1 text-sm leading-relaxed text-muted2">
                 Everything a student or early professional needs to get a credible portfolio online:
@@ -138,7 +138,7 @@ export default function PricingPage() {
                     <Crown size={12} /> Premium
                   </span>
                 </div>
-                <p className="mt-4 font-display text-5xl font-extrabold">PKR {settings.plans.pro_price_pkr.toLocaleString()}<span className="text-lg font-semibold text-muted2">/month</span></p>
+                <p className="mt-4 font-display text-5xl font-extrabold">${settings.plans.pro_price_usd}<span className="text-lg font-semibold text-muted2">/month</span></p>
                 <p className="mt-1.5 text-sm text-muted2">billed monthly · cancel anytime</p>
                 <p className="mt-5 flex-1 text-sm leading-relaxed text-muted2">
                   All 7 premium templates, no AstroPages branding on your page,
@@ -170,7 +170,7 @@ export default function PricingPage() {
                     <tr key={r.label} className={i % 2 ? "bg-muted/30" : ""}>
                       <th scope="row" className="px-6 py-3.5 text-sm font-medium text-mist">{r.label}</th>
                       <td className="px-6 py-3.5 text-center"><CellValue v={r.free} /></td>
-                      <td className="px-6 py-3.5 text-center"><CellValue v={r.pro==="__PRO_PRICE__"?`PKR ${settings.plans.pro_price_pkr.toLocaleString()} / month`:r.pro} pro /></td>
+                      <td className="px-6 py-3.5 text-center"><CellValue v={r.pro==="__PRO_PRICE__"?`$${settings.plans.pro_price_usd} / month`:r.pro} pro /></td>
                     </tr>
                   ))}
                 </tbody>

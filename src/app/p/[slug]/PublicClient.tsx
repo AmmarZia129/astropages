@@ -1,12 +1,15 @@
 "use client";
 import React, { useEffect, useState } from "react";
-import { Compass } from "lucide-react";
+import { Compass, Download, Share2 } from "lucide-react";
 import { useApp } from "@/lib/store";
 import type { Snapshot } from "@/lib/utilities/logic";
 import { Btn, Logo, Skeleton } from "@/components/ui/ui";
 import PortfolioView from "@/components/templates/PortfolioView";
 import ReportPortfolio from "@/components/ReportPortfolio";
-import {trackView} from "@/lib/admin/data";
+import { trackView } from "@/lib/admin/data";
+import ContactForm from "@/components/contact/ContactForm";
+import ShareDialog from "@/components/share/ShareDialog";
+import { demoMode, trackEvent } from "@/lib/user/data";
 
 type State =
   | { status: "loading" }
@@ -14,11 +17,26 @@ type State =
   | { status: "ready"; snapshot: Snapshot };
 
 export default function PublicClient({ slug }: { slug: string }) {
-  const { getPublic } = useApp();
+  const { getPublic, flags } = useApp();
+  const [shareOpen, setShareOpen] = useState(false);
   const [state, setState] = useState<State>({ status: "loading" });
   // Aggregate page-view counting once published content loads
   // (once per session/day, no visitor data stored).
-  useEffect(() => { if (state.status === "ready") trackView(slug); }, [state.status, slug]);
+  useEffect(() => {
+    if (state.status !== "ready") return;
+    /* New analytics RPC also increments the aggregate view_count; the legacy
+       counter is only used in demo mode to avoid double counting. */
+    if (demoMode) trackView(slug);
+    trackEvent("portfolio_view", slug);
+  }, [state.status, slug]);
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement).closest?.("[data-track='external']");
+      if (el) trackEvent("external_click", slug);
+    };
+    document.addEventListener("click", onClick);
+    return () => document.removeEventListener("click", onClick);
+  }, [slug]);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,10 +115,26 @@ export default function PublicClient({ slug }: { slug: string }) {
   // branding === false, which is the only thing that hides it.
   const branding = (data as { branding?: boolean }).branding !== false;
 
+  const contactEnabled = flags.contact_form && data.contact?.enabled !== false && !slug.startsWith("demo-");
+  const darkForm = data.appearance?.mode !== "light";
+  const publicUrl = typeof window !== "undefined" ? `${window.location.origin}/p/${slug}` : `/p/${slug}`;
   return (
     <div className="min-h-screen font-sans">
-      <PortfolioView d={data} branding={branding} />
+      <div className="fixed top-4 right-4 z-40 flex gap-2 pf-no-print">
+        {data.resumePublic && data.resumeUrl && (
+          <a href={data.resumeUrl} target="_blank" rel="noreferrer"
+            onClick={() => trackEvent("resume_download", slug)}
+            className="inline-flex items-center gap-1.5 rounded-full bg-black/55 text-white backdrop-blur px-4 py-2 text-sm font-semibold hover:bg-black/75">
+            <Download size={15} />Résumé</a>
+        )}
+        <button type="button" onClick={() => setShareOpen(true)}
+          className="inline-flex items-center gap-1.5 rounded-full bg-black/55 text-white backdrop-blur px-4 py-2 text-sm font-semibold hover:bg-black/75">
+          <Share2 size={15} />Share</button>
+      </div>
+      <PortfolioView d={data} branding={branding} publicSlug={slug}
+        contactSlot={contactEnabled ? <ContactForm slug={slug} dark={darkForm} /> : undefined} />
       <ReportPortfolio slug={slug} />
+      <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} data={data} url={publicUrl} />
     </div>
   );
 }

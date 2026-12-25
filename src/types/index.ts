@@ -19,9 +19,16 @@ export type TemplateId=
 export type TemplateCategory="Developer"|"Creative"|"Student"|"Professional"|"Freelancer"|"Photography";
 export const TEMPLATE_CATEGORIES:("All"|TemplateCategory)[]=["All","Developer","Creative","Student","Professional","Freelancer","Photography"];
 
-export interface Project{id:string;title:string;description:string;image:string;technologies:string[];url:string;repo:string}
+export interface Project{id:string;title:string;description:string;image:string;technologies:string[];url:string;repo:string;
+  /* Case-study extension (all optional so older portfolios keep loading) */
+  slug?:string;screenshots?:string[];category?:string;role?:string;duration?:string;
+  problem?:string;solution?:string;process?:string;challenges?:string;results?:string;lessons?:string;featured?:boolean}
 export interface Education{id:string;institution:string;degree:string;start:string;end:string;description:string}
 export interface Experience{id:string;title:string;company:string;start:string;end:string;description:string}
+export interface Certification{id:string;name:string;issuer:string;year:string;url:string}
+export interface Achievement{id:string;title:string;description:string;year:string}
+export interface CustomSection{id:string;title:string;body:string}
+export interface ContactSettings{enabled:boolean;showEmail:boolean}
 
 export interface Appearance{
   accent:string;                 /* primary colour */
@@ -36,12 +43,20 @@ export interface Appearance{
   heroLayout?:"split"|"centered"|"minimal";
   projectLayout?:"grid"|"list"|"masonry";
   animations?:boolean;           /* decorative animation toggle */
+  buttonStyle?:"solid"|"outline"|"pill";
+  cardStyle?:"flat"|"bordered"|"elevated";
+  sectionSpacing?:"compact"|"comfortable"|"spacious";
 }
 
 export interface PortfolioData{
  name:string;title:string;intro:string;about:string;photo:string;email:string;location:string;
  availability?:string;           /* e.g. "Open to internships" — shown by Student/Freelancer templates */
  skills:string[];education:Education[];experience:Experience[];projects:Project[];
+ certifications?:Certification[];achievements?:Achievement[];customSections?:CustomSection[];
+ languages?:string[];phone?:string;
+ sectionTitles?:Record<string,string>;
+ contact?:ContactSettings;
+ resumePublic?:boolean;resumeUrl?:string; /* uploaded PDF, only public when resumePublic */
  socials:{github:string;linkedin:string;website:string;twitter:string};
  template:TemplateId;appearance:Appearance;slug:string;published:boolean;updatedAt:string;publishedAt:string|null;
  branding?:boolean;
@@ -89,7 +104,7 @@ export function templateMeta(id:string|undefined|null):TemplateMeta{
 export const DEFAULT_APPEARANCE:Appearance={
   accent:"#39D5FF",secondary:"#8B5CF6",background:"#080D18",bgGradient:"",
   font:"modern",fontSize:16,radius:16,
-  sections:["about","skills","projects","education","experience","contact"],hidden:[],
+  sections:["about","skills","projects","education","experience","certifications","achievements","contact"],hidden:[],
   mode:"template-default",heroLayout:"split",projectLayout:"grid",animations:true,
 };
 /** Fill in defaults for portfolios saved before newer appearance fields existed. */
@@ -98,8 +113,26 @@ export function normalizeAppearance(a:Partial<Appearance>|undefined|null):Appear
     sections:a?.sections?.length?a.sections:[...DEFAULT_APPEARANCE.sections],
     hidden:a?.hidden??[]};
 }
+export const SECTION_LABELS:Record<string,string>={about:"About",skills:"Skills",projects:"Projects",
+ education:"Education",experience:"Experience",certifications:"Certifications",achievements:"Achievements",contact:"Contact"};
+export function sectionLabel(d:PortfolioData,id:string):string{
+  if(id.startsWith("custom:"))return d.customSections?.find(c=>"custom:"+c.id===id)?.title||"Custom section";
+  return d.sectionTitles?.[id]||SECTION_LABELS[id]||id;
+}
 export function normalizePortfolio(d:PortfolioData):PortfolioData{
-  return {...d,appearance:normalizeAppearance(d.appearance)};
+  const appearance=normalizeAppearance(d.appearance);
+  const customSections=d.customSections??[];
+  /* Keep section order complete: append any known/custom section missing from
+     an older saved order, drop ids that no longer exist. */
+  const known=[...DEFAULT_APPEARANCE.sections,...customSections.map(c=>"custom:"+c.id)];
+  const sections=[...appearance.sections.filter(x=>known.includes(x)),
+    ...known.filter(x=>!appearance.sections.includes(x))];
+  return {...d,appearance:{...appearance,sections},
+    certifications:d.certifications??[],achievements:d.achievements??[],customSections,
+    languages:d.languages??[],phone:d.phone??"",sectionTitles:d.sectionTitles??{},
+    contact:d.contact??{enabled:true,showEmail:true},
+    resumePublic:d.resumePublic??false,resumeUrl:d.resumeUrl??"",
+    projects:(d.projects??[]).map(pr=>({screenshots:[],featured:false,...pr}))};
 }
 
 export const uid=()=>Math.random().toString(36).slice(2,10);
@@ -118,7 +151,8 @@ export const SAMPLE:PortfolioData={
   {id:"p3",title:"Cybersecurity Study Platform",description:"Notes, quizzes and revision tools built from my own coursework for fellow students.",image:"",technologies:["Next.js","TypeScript"],url:"",repo:""},
   {id:"p4",title:"Personal Portfolio Builder",description:"AstroPages — a no-code builder that lets students publish a professional portfolio in minutes.",image:"",technologies:["Next.js","Supabase","Vercel"],url:"",repo:""},
  ],
+ certifications:[],achievements:[],customSections:[],languages:["English"],phone:"",sectionTitles:{},contact:{enabled:true,showEmail:true},resumePublic:false,resumeUrl:"",
  socials:{github:"https://github.com",linkedin:"",website:"",twitter:""},
  template:"cyber-neon",appearance:{...DEFAULT_APPEARANCE},slug:"alex-carter",published:false,updatedAt:new Date().toISOString(),publishedAt:null,
 };
-export const emptyPortfolio=(name=""):PortfolioData=>({...structuredClone(SAMPLE),name,title:"",intro:"",about:"",email:"",availability:"",skills:[],education:[],experience:[],projects:[],socials:{github:"",linkedin:"",website:"",twitter:""},slug:"",published:false,publishedAt:null,updatedAt:new Date().toISOString()});
+export const emptyPortfolio=(name=""):PortfolioData=>({...structuredClone(SAMPLE),name,title:"",intro:"",about:"",email:"",availability:"",skills:[],education:[],experience:[],projects:[],certifications:[],achievements:[],customSections:[],languages:[],socials:{github:"",linkedin:"",website:"",twitter:""},slug:"",published:false,publishedAt:null,updatedAt:new Date().toISOString()});

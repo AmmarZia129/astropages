@@ -3,14 +3,15 @@ import React from "react";
 import { Crown, FlaskConical } from "lucide-react";
 import Shell from "@/components/dashboard/Shell";
 import Gallery from "@/components/templates/Gallery";
-import { Card, useToast } from "@/components/ui/ui";
+import { Card, Confirm, useToast } from "@/components/ui/ui";
 import { useApp } from "@/lib/store";
-import { canUseTemplate, switchTemplate } from "@/lib/utilities/logic";
+import { canUseTemplate, switchTemplate, unsupportedSections } from "@/lib/utilities/logic";
 import { resolveTemplateId, type TemplateMeta } from "@/types";
 
 export default function TemplatesPage() {
   const { data, setData, plan, demo, setDemoPlan, flags } = useApp();
   const toast = useToast();
+  const [pending, setPending] = React.useState<{ t: TemplateMeta; unsupported: string[] } | null>(null);
 
   const select = (t: TemplateMeta) => {
     if (resolveTemplateId(data.template) === t.id) return;
@@ -18,6 +19,8 @@ export default function TemplatesPage() {
       toast(`${t.name} is a Premium template — upgrade to Pro to publish with it.`, "err");
       return;
     }
+    const unsupported = unsupportedSections(data, t.id);
+    if (unsupported.length) { setPending({ t, unsupported }); return; }
     setData(switchTemplate(data, t.id));
     toast(`Template switched to ${t.name}. Your content is unchanged.`);
   };
@@ -59,6 +62,16 @@ export default function TemplatesPage() {
           <p className="text-sm text-muted-foreground mt-2">Switching templates is temporarily disabled by the platform team. Your current template and content are unaffected.</p>
         </div>
       )}
+      <Confirm open={!!pending} title={pending ? `Switch to ${pending.t.name}?` : ""}
+        body={pending ? `This template does not display your ${pending.unsupported.join(" and ")} section${pending.unsupported.length > 1 ? "s" : ""}. The content stays saved and reappears if you switch back. Cancel keeps your current template.` : ""}
+        onCancel={() => setPending(null)}
+        onConfirm={() => {
+          if (pending) {
+            setData(switchTemplate(data, pending.t.id));
+            toast(`Template switched to ${pending.t.name}. Your content is unchanged.`);
+          }
+          setPending(null);
+        }} />
     </Shell>
   );
 }

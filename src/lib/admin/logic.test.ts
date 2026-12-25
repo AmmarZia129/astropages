@@ -99,7 +99,7 @@ describe("platform settings",()=>{
    expect(validateSettings("branding",{logo_url:"javascript:alert(1)",favicon_url:"",accent:""})).toBeTruthy();
    expect(validateSettings("branding",{logo_url:"https://example.com/l.png",favicon_url:"",accent:"#7C3AED"})).toBeNull();
    expect(validateSettings("announcement",{text:"x".repeat(301),visible:true})).toBeTruthy();
-   expect(validateSettings("plans",{pro_price_pkr:-5,free_features:[],pro_features:[]})).toBeTruthy();
+   expect(validateSettings("plans",{pro_price_usd:-5,free_features:[],pro_features:[]})).toBeTruthy();
    expect(validateSettings("platform",{registration_enabled:true,maintenance_mode:true,maintenance_message:"",default_theme:"system"})).toBeTruthy();
  });
 });

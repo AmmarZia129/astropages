@@ -28,12 +28,13 @@ const FONTS: { id: Appearance["font"]; label: string; cls: string; hint: string 
 const SECTION_LABELS: Record<string, string> = {
   about: "About", skills: "Skills", projects: "Projects",
   education: "Education", experience: "Experience", contact: "Contact",
+  certifications: "Certifications", achievements: "Achievements",
 };
 
 const hex = (v: string, fallback: string) => (/^#[0-9a-fA-F]{6}$/.test(v) ? v : fallback);
 
 export default function AppearancePage() {
-  const { data, setData, plan, proExpires, demo, setDemoPlan } = useApp();
+  const { data, setData, plan, proExpires, demo, setDemoPlan, settings } = useApp();
   const toast = useToast();
   const [confirmReset, setConfirmReset] = useState(false);
   const pro = isProActive(plan, proExpires);
@@ -56,7 +57,7 @@ export default function AppearancePage() {
     <div className="rounded-xl border border-amber-400/30 bg-amber-400/5 p-4">
       <p className="text-sm text-mist font-semibold inline-flex items-center gap-2"><Lock size={15} className="text-amber-700 dark:text-amber-300" />{what} is a Pro feature</p>
       <p className="text-sm text-muted2 mt-1">
-        Upgrade to Pro (PKR 1,000/month) to unlock it.
+        Upgrade to Pro (${settings.plans.pro_price_usd}/month) to unlock it.
         {demo && " In this demo you can also flip the demo plan toggle below to preview Pro instantly — no payment involved."}
       </p>
       <div className="flex flex-wrap gap-3 mt-3">
@@ -237,18 +238,18 @@ export default function AppearancePage() {
                 const hidden = a.hidden.includes(s);
                 return (
                   <li key={s} className={`flex items-center gap-2 rounded-xl border px-3.5 py-2.5 ${hidden ? "border-border opacity-55" : "border-border bg-ink/50"}`}>
-                    <span className="flex-1 text-sm font-medium text-mist">{SECTION_LABELS[s] ?? s}</span>
-                    <button type="button" aria-label={hidden ? `Show ${SECTION_LABELS[s] ?? s}` : `Hide ${SECTION_LABELS[s] ?? s}`} aria-pressed={!hidden}
+                    <span className="flex-1 text-sm font-medium text-mist">{SECTION_LABELS[s] ?? data.customSections?.find(c => "custom:" + c.id === s)?.title ?? s}</span>
+                    <button type="button" aria-label={hidden ? `Show ${SECTION_LABELS[s] ?? data.customSections?.find(c => "custom:" + c.id === s)?.title ?? s}` : `Hide ${SECTION_LABELS[s] ?? data.customSections?.find(c => "custom:" + c.id === s)?.title ?? s}`} aria-pressed={!hidden}
                       onClick={() => toggleSection(s)}
                       className="inline-flex items-center gap-1.5 rounded-lg border border-border px-2.5 py-1.5 text-xs text-muted2 hover:bg-muted hover:text-mist">
                       {hidden ? <EyeOff size={14} /> : <Eye size={14} />}{hidden ? "Hidden" : "Visible"}
                     </button>
                     <span className="inline-flex gap-1">
-                      <button type="button" aria-label={`Move ${SECTION_LABELS[s] ?? s} up`} disabled={!pro || i === 0} onClick={() => moveSection(i, -1)}
+                      <button type="button" aria-label={`Move ${SECTION_LABELS[s] ?? data.customSections?.find(c => "custom:" + c.id === s)?.title ?? s} up`} disabled={!pro || i === 0} onClick={() => moveSection(i, -1)}
                         className="grid place-items-center w-8 h-8 rounded-lg border border-border text-muted2 hover:bg-muted disabled:opacity-30">
                         {pro ? <ChevronUp size={15} /> : <Lock size={13} />}
                       </button>
-                      <button type="button" aria-label={`Move ${SECTION_LABELS[s] ?? s} down`} disabled={!pro || i === a.sections.length - 1} onClick={() => moveSection(i, 1)}
+                      <button type="button" aria-label={`Move ${SECTION_LABELS[s] ?? data.customSections?.find(c => "custom:" + c.id === s)?.title ?? s} down`} disabled={!pro || i === a.sections.length - 1} onClick={() => moveSection(i, 1)}
                         className="grid place-items-center w-8 h-8 rounded-lg border border-border text-muted2 hover:bg-muted disabled:opacity-30">
                         {pro ? <ChevronDown size={15} /> : <Lock size={13} />}
                       </button>

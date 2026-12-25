@@ -35,7 +35,8 @@ const fmt = (iso?: string | null) => {
 };
 
 export default function UpgradePage() {
-  const { plan, proExpires, myRequest, submitUpgrade, demo, user } = useApp();
+  const { plan, proExpires, myRequest, submitUpgrade, demo, user, settings } = useApp();
+  const proPrice = `$${settings.plans.pro_price_usd}`;
   const toast = useToast();
   const [method, setMethod] = useState<"bank" | "easypaisa" | "jazzcash" | "other">("easypaisa");
   const [note, setNote] = useState("");
@@ -73,7 +74,7 @@ export default function UpgradePage() {
       <div className="max-w-4xl space-y-6">
         <div>
           <h2 className="font-display font-bold text-xl">AstroPages Pro</h2>
-          <p className="text-sm text-muted2 mt-0.5">Premium templates and advanced customisation for PKR 1,000/month.</p>
+          <p className="text-sm text-muted2 mt-0.5">Premium templates and advanced customisation for {proPrice}/month.</p>
         </div>
 
         {pro && (
@@ -97,7 +98,7 @@ export default function UpgradePage() {
               <h3 className="font-display font-bold text-lg">Free</h3>
               {!pro && <span className="rounded-full bg-accent/15 text-accent px-2.5 py-0.5 text-[11px] font-bold uppercase">Current plan</span>}
             </div>
-            <p className="font-display text-3xl font-extrabold mt-3">PKR 0<span className="text-sm font-medium text-muted2"> / forever</span></p>
+            <p className="font-display text-3xl font-extrabold mt-3">$0<span className="text-sm font-medium text-muted2"> / forever</span></p>
             <ul className="space-y-2.5 mt-5 text-sm text-muted2">
               {FREE_FEATURES.map((f) => (
                 <li key={f} className="flex gap-2.5"><Check size={16} className="text-emerald-400 shrink-0 mt-0.5" />{f}</li>
@@ -110,7 +111,7 @@ export default function UpgradePage() {
               <h3 className="font-display font-bold text-lg inline-flex items-center gap-2"><Crown size={18} className="text-amber-700 dark:text-amber-300" />Pro</h3>
               {pro && <span className="rounded-full bg-amber-400/15 text-amber-700 dark:text-amber-300 px-2.5 py-0.5 text-[11px] font-bold uppercase">Current plan</span>}
             </div>
-            <p className="font-display text-3xl font-extrabold mt-3">PKR 1,000<span className="text-sm font-medium text-muted2"> / month</span></p>
+            <p className="font-display text-3xl font-extrabold mt-3">{proPrice}<span className="text-sm font-medium text-muted2"> / month</span></p>
             <ul className="space-y-2.5 mt-5 text-sm text-muted2">
               {PRO_FEATURES.map((f) => (
                 <li key={f} className="flex gap-2.5"><Check size={16} className="text-amber-700 dark:text-amber-300 shrink-0 mt-0.5" />{f}</li>
@@ -149,7 +150,7 @@ export default function UpgradePage() {
               <ol className="list-decimal ml-5 mt-3 space-y-1.5 text-sm text-muted2 leading-relaxed">
                 <li>Submit the request form below with your preferred payment method.</li>
                 <li>We confirm the payment details for that method (bank transfer, Easypaisa or JazzCash) — <span className="text-mist">AstroPages never collects card details on this page.</span></li>
-                <li>You send PKR 1,000 and share the transaction reference.</li>
+                <li>You send {proPrice} (USD) and share the transaction reference.</li>
                 <li>An admin verifies the payment and activates Pro on your account for one month. Your status above updates when it is decided.</li>
               </ol>
               {demo && <p className="text-sm text-amber-700 dark:text-amber-300 mt-3">Demo mode: submitting stores the request in this browser only, so you can see the full flow. No real payment is taken.</p>}

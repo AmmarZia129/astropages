@@ -14,7 +14,7 @@ const fmt = (iso: string | null) => {
 };
 
 export default function SettingsPage() {
-  const { user, plan, role, proExpires, data, setData, demo, setDemoPlan, signOut } = useApp();
+  const { user, plan, role, proExpires, data, setData, demo, setDemoPlan, signOut, settings } = useApp();
   const toast = useToast();
   const router = useRouter();
   const [name, setName] = useState(data.name);
@@ -76,7 +76,7 @@ export default function SettingsPage() {
             </div>
           </dl>
           {plan !== "pro" && (
-            <div className="mt-5"><Btn href="/dashboard/upgrade"><Crown size={15} />Upgrade to Pro — PKR 1,000/month</Btn></div>
+            <div className="mt-5"><Btn href="/dashboard/upgrade"><Crown size={15} />Upgrade to Pro — ${settings.plans.pro_price_usd}/month</Btn></div>
           )}
         </Card>
 
