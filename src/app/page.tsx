@@ -22,7 +22,7 @@ function Nav() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-ink/85 backdrop-blur">
       <div className="mx-auto flex w-full min-w-0 max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-5 sm:py-3.5">
-        <Logo />
+        <Logo compact />
         <nav className="hidden items-center gap-8 text-sm font-medium text-muted2 md:flex" aria-label="Primary">
           <a href="#features" className="transition hover:text-mist">Features</a>
           <a href="#templates" className="transition hover:text-mist">Templates</a>
@@ -36,7 +36,7 @@ function Nav() {
             </span>
           )}
           {user ? (
-            <Btn href="/dashboard" className="min-h-[40px] whitespace-nowrap px-3 sm:px-5">Open Dashboard <ArrowRight size={15} /></Btn>
+            <Btn href="/dashboard" className="min-h-[40px] whitespace-nowrap px-3 sm:px-5"><span className="sm:hidden">Dashboard</span><span className="hidden sm:inline">Open Dashboard</span> <ArrowRight size={15} /></Btn>
           ) : (
             <>
               <Btn href="/login" variant="ghost" className="min-h-[40px] whitespace-nowrap px-3 sm:px-5">Sign in</Btn>
