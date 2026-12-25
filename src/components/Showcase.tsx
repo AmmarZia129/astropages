@@ -7,6 +7,8 @@ import {browserClient} from "@/lib/supabase/client";
 import {demoMode,fetchPortfolios,fetchTemplates} from "@/lib/admin/data";
 import {templateMeta} from "@/types";
 import {Card} from "@/components/ui/ui";
+import Reveal from "@/components/Reveal";
+import {staggerDelay} from "@/lib/reveal";
 
 /** Landing announcement bar (Admin > Content). Plain text only. */
 export function AnnouncementBar(){
@@ -52,14 +54,14 @@ export default function Showcase(){
  },[flags.featured_showcase,settings.showcase]);
  if(!flags.featured_showcase)return null;
  if(portfolios.length===0&&templates.length===0)return null;
- return <section className="mx-auto max-w-7xl px-5 py-20" aria-label="Featured showcase">
-   <div className="mx-auto mb-12 max-w-2xl text-center">
+ return <section className="mx-auto max-w-7xl overflow-x-clip px-5 py-20" aria-label="Featured showcase">
+   <Reveal type="rise"><div className="mx-auto mb-12 max-w-2xl text-center">
      <p className="text-xs font-bold uppercase tracking-[.3em] text-accent">Showcase</p>
      <h2 className="mt-3 font-display text-3xl font-extrabold sm:text-4xl">Featured on AstroPages</h2>
-   </div>
+   </div></Reveal>
    {portfolios.length>0&&<div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-     {portfolios.map(p=>
-       <Link key={p.slug} href={`/p/${p.slug}`}>
+     {portfolios.map((p,i)=>
+       <Reveal key={p.slug} type="pop" delay={staggerDelay(i)} className="h-full [&>*]:block [&>*]:h-full"><Link href={`/p/${p.slug}`}>
          <Card className="p-6 h-full transition hover:-translate-y-1 hover:border-accent/40">
            <Star size={18} className="text-amber-500"/>
            <h3 className="font-display font-bold text-lg mt-3">{p.name}</h3>
@@ -67,7 +69,7 @@ export default function Showcase(){
            <p className="text-sm font-semibold text-accent mt-4 inline-flex items-center gap-1">
              View portfolio <ArrowRight size={14}/></p>
            <p className="text-xs text-muted2 mt-1">{templateMeta(p.template).name} template</p>
-         </Card></Link>)}
+         </Card></Link></Reveal>)}
    </div>}
    {templates.length>0&&<div className="flex flex-wrap justify-center gap-2.5 mt-8">
      {templates.map(t=>

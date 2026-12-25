@@ -13,6 +13,8 @@ import HomeBranding from "@/components/theme/HomeBranding";
 import {demoForTemplate} from "@/lib/personas";
 import Showcase,{AnnouncementBar} from "@/components/Showcase";
 import GlobalSeasonalEffects from "@/components/regional/GlobalSeasonalEffects";
+import Reveal from "@/components/Reveal";
+import { alternateType, staggerDelay } from "@/lib/reveal";
 
 const FEATURED=TEMPLATES.filter(t=>["cyber-neon","astro-minimal","bento-grid","creative-studio"].includes(t.id));
 const DEMO_CHIP = "Demo mode — connect Supabase for real accounts";
@@ -126,18 +128,23 @@ function Faq() {
   return (
     <div className="mx-auto max-w-3xl space-y-3">
       {FAQS.map((f, i) => (
-        <Card key={f.q} className="overflow-hidden">
+        <Reveal key={f.q} type={alternateType(i)} delay={staggerDelay(i)}>
+        <Card className="overflow-hidden">
           <button
             type="button"
             onClick={() => setOpen(open === i ? null : i)}
             aria-expanded={open === i}
+            aria-controls={`faq-answer-${i}`}
             className="flex min-h-[52px] w-full items-center justify-between gap-4 px-5 py-4 text-left font-display font-semibold text-mist sm:px-6"
           >
             {f.q}
             <ChevronDown size={18} className={`shrink-0 text-accent transition-transform ${open === i ? "rotate-180" : ""}`} />
           </button>
-          {open === i && <p className="px-5 pb-5 sm:px-6 text-sm leading-relaxed text-muted2">{f.a}</p>}
+          <div id={`faq-answer-${i}`} className={`faq-answer ${open === i ? "open" : ""}`} aria-hidden={open !== i}>
+            <div><p className="px-5 pb-5 sm:px-6 text-sm leading-relaxed text-muted2">{f.a}</p></div>
+          </div>
         </Card>
+        </Reveal>
       ))}
     </div>
   );
@@ -145,11 +152,11 @@ function Faq() {
 
 function SectionHead({ eyebrow, title, sub }: { eyebrow: string; title: string; sub?: string }) {
   return (
-    <div className="mx-auto mb-8 max-w-2xl text-center sm:mb-12">
+    <Reveal type="rise"><div className="mx-auto mb-8 max-w-2xl text-center sm:mb-12">
       <p className="text-xs font-bold uppercase tracking-[.3em] text-accent">{eyebrow}</p>
       <h2 className="mt-3 font-display text-[clamp(1.65rem,7vw,2.25rem)] font-extrabold leading-tight text-mist">{title}</h2>
       {sub && <p className="mt-4 leading-relaxed text-muted2">{sub}</p>}
-    </div>
+    </div></Reveal>
   );
 }
 
@@ -205,7 +212,7 @@ export default function LandingPage() {
               </div>
             </div>
             {/* Browser-frame live preview (outside seasonal-effects hero) */}
-            <div className="mx-auto mt-4 w-full min-w-0 max-w-5xl text-left">
+            <Reveal type="preview" className="mx-auto mt-4 w-full min-w-0 max-w-5xl text-left">
               <div className="min-w-0 overflow-hidden rounded-2xl border border-border bg-surface shadow-card2">
                 <div className="flex min-w-0 items-center gap-2 border-b border-border bg-card/80 px-3 py-3 sm:gap-3 sm:px-4">
                   <span className="flex gap-1.5" aria-hidden="true">
@@ -226,16 +233,17 @@ export default function LandingPage() {
                 Live preview with sample content — switch templates above, or{" "}
                 <Link href={`/p/demo-${tab}`} className="font-semibold text-accent hover:underline">open this demo full-screen</Link>.
               </p>
-            </div>
+            </Reveal>
           </div>
         </section>
 
         {/* How it works */}
-        <section className="mx-auto w-full min-w-0 max-w-7xl px-4 py-14 sm:px-5 sm:py-20">
+        <section className="mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-4 py-14 sm:px-5 sm:py-20">
           <SectionHead eyebrow="How it works" title="From blank page to published link" sub="Three steps, a few minutes, zero code." />
           <div className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-3">
             {STEPS.map((s, i) => (
-              <Card key={s.title} className="min-w-0 p-6 sm:p-7">
+              <Reveal key={s.title} type={i === 1 ? "rise" : alternateType(i)} delay={staggerDelay(i)} className="h-full [&>*]:h-full">
+              <Card className="min-w-0 p-6 sm:p-7">
                 <div className="flex items-center justify-between">
                   <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-accent/25 to-violet2/25 text-accent">
                     <s.icon size={22} />
@@ -245,6 +253,7 @@ export default function LandingPage() {
                 <h3 className="mt-5 font-display text-xl font-bold">{s.title}</h3>
                 <p className="mt-2.5 text-sm leading-relaxed text-muted2">{s.body}</p>
               </Card>
+              </Reveal>
             ))}
           </div>
         </section>
@@ -254,11 +263,11 @@ export default function LandingPage() {
           <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-14 sm:px-5 sm:py-20">
             <SectionHead eyebrow="Templates" title="Twelve looks, one identity — yours" sub="Every template carries the same content, so you can switch styles anytime without re-entering a thing. Open a live demo to see each one at full size." />
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 xl:grid-cols-4">
-              {FEATURED.map((t) => <TemplateCard key={t.id} t={t} />)}
+              {FEATURED.map((t, i) => <Reveal key={t.id} type="pop" delay={staggerDelay(i)} className="h-full [&>*]:h-full"><TemplateCard t={t} /></Reveal>)}
             </div>
-            <div className="mt-10 text-center">
+            <Reveal type="rise"><div className="mt-10 text-center">
               <Btn href="/templates" variant="ghost" className="min-h-[44px]">Browse all templates <ArrowRight size={15} /></Btn>
-            </div>
+            </div></Reveal>
           </div>
         </section>
 
@@ -266,12 +275,14 @@ export default function LandingPage() {
         <section id="features" className="mx-auto w-full min-w-0 max-w-7xl scroll-mt-20 px-4 py-14 sm:px-5 sm:py-20">
           <SectionHead eyebrow="Features" title="Everything you need, nothing you don't" sub="A focused builder for students and professionals who want a credible online presence without maintaining a website." />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
-            {FEATURES.map((f) => (
-              <Card key={f.title} className="min-w-0 p-6 transition hover:border-accent/40 sm:p-7">
+            {FEATURES.map((f, i) => (
+              <Reveal key={f.title} type="pop" delay={staggerDelay(i % 3)} className="h-full [&>*]:h-full">
+              <Card className="min-w-0 p-6 transition hover:border-accent/40 sm:p-7">
                 <span className="grid h-11 w-11 place-items-center rounded-xl bg-accent/12 text-accent"><f.icon size={20} /></span>
                 <h3 className="mt-4 font-display text-lg font-bold">{f.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted2">{f.body}</p>
               </Card>
+              </Reveal>
             ))}
           </div>
         </section>
@@ -283,7 +294,7 @@ export default function LandingPage() {
           <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-14 sm:px-5 sm:py-20">
             <SectionHead eyebrow="Pricing" title="Free to start. Pro when you're ready." sub="Publish a real portfolio today on the free plan. Upgrade for premium templates and a branding-free page." />
             <div className="mx-auto grid max-w-4xl grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2">
-              <Card className="flex min-w-0 flex-col p-6 sm:p-8">
+              <Reveal type="left" className="h-full [&>*]:h-full"><Card className="flex min-w-0 flex-col p-6 sm:p-8">
                 <h3 className="font-display text-xl font-bold">Free</h3>
                 <p className="mt-4 font-display text-[clamp(2.4rem,10vw,3rem)] font-extrabold">$0</p>
                 <p className="mt-1.5 text-sm text-muted2">forever</p>
@@ -293,8 +304,8 @@ export default function LandingPage() {
                   ))}
                 </ul>
                 <Btn href="/register" variant="ghost" className="mt-8 w-full py-3">Create Free Portfolio</Btn>
-              </Card>
-              <div className="relative rounded-2xl bg-gradient-to-b from-accent/60 to-violet2/60 p-px shadow-glow">
+              </Card></Reveal>
+              <Reveal type="right" delay={staggerDelay(1)} className="h-full [&>*]:h-full"><div className="relative rounded-2xl bg-gradient-to-b from-accent/60 to-violet2/60 p-px shadow-glow">
                 <div className="flex h-full min-w-0 flex-col rounded-[15px] bg-card p-6 sm:p-8">
                   <div className="flex items-center justify-between">
                     <h3 className="font-display text-xl font-bold">Pro</h3>
@@ -309,7 +320,7 @@ export default function LandingPage() {
                   </ul>
                   <Btn href="/register" className="mt-8 w-full py-3">Go Pro</Btn>
                 </div>
-              </div>
+              </div></Reveal>
             </div>
             <p className="mt-8 text-center text-sm text-muted2">
               Want the full side-by-side? <Link href="/pricing" className="font-semibold text-accent hover:underline">Compare plans in detail</Link>
@@ -318,19 +329,19 @@ export default function LandingPage() {
         </section>
 
         {/* FAQ */}
-        <section className="mx-auto w-full min-w-0 max-w-7xl px-4 py-14 sm:px-5 sm:py-20">
+        <section className="mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-4 py-14 sm:px-5 sm:py-20">
           <SectionHead eyebrow="FAQ" title="Questions, answered honestly" />
           <Faq />
-          <div className="mx-auto mt-12 max-w-3xl rounded-3xl border border-accent/25 bg-gradient-to-br from-accent/10 to-violet2/10 p-6 text-center sm:mt-16 sm:p-10">
+          <Reveal type="pop"><div className="mx-auto mt-12 max-w-3xl rounded-3xl border border-accent/25 bg-gradient-to-br from-accent/10 to-violet2/10 p-6 text-center sm:mt-16 sm:p-10">
             <h2 className="font-display text-[clamp(1.6rem,7vw,1.875rem)] font-extrabold leading-tight">Your work deserves a link, not an attachment.</h2>
             <p className="mx-auto mt-3 max-w-xl text-muted2">Create your free portfolio now and share it anywhere — CVs, applications, social profiles.</p>
             <Btn href="/register" className="mt-7 min-h-[50px] w-full whitespace-nowrap px-7 py-3.5 text-base sm:w-auto">Create My Portfolio <ArrowRight size={17} /></Btn>
-          </div>
+          </div></Reveal>
         </section>
       </main>
 
       <footer className="border-t border-border bg-surface/60">
-        <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-10 sm:px-5 sm:py-12">
+        <Reveal type="rise"><div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-10 sm:px-5 sm:py-12">
           <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
             <div>
               <Logo />
@@ -351,7 +362,7 @@ export default function LandingPage() {
             </nav>
           </div>
           <p className="mt-10 border-t border-border pt-6 text-xs text-muted2">© {new Date().getFullYear()} AstroPages. Built for students and professionals everywhere.</p>
-        </div>
+        </div></Reveal>
       </footer>
     </div>
   );

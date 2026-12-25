@@ -110,3 +110,24 @@ body,body *:not(.pf-root):not(.pf-root *){
 @media (hover:hover){.ui-card-hover:hover{transform:translateY(-2px)}}
 button,a{transition-property:background-color,border-color,color,opacity,transform;transition-duration:var(--dur-small)}
 button:active{transform:scale(.98)}
+
+/* Scroll-triggered reveals (homepage). Armed only after JS mount, so
+   no-JS/reduced-motion content is simply visible. Transform/opacity. */
+:root{--reveal-dist:40px;--reveal-delay-factor:1}
+@media (max-width:640px){:root{--reveal-dist:20px;--reveal-delay-factor:.6}}
+.reveal-armed{opacity:0}
+.reveal-armed.reveal-left{transform:translateX(calc(var(--reveal-dist)*-1))}
+.reveal-armed.reveal-right{transform:translateX(var(--reveal-dist))}
+.reveal-armed.reveal-rise{transform:translateY(24px)}
+.reveal-armed.reveal-pop{transform:scale(.94)}
+.reveal-armed.reveal-preview{transform:translateY(20px) scale(.97)}
+.reveal-ready{transition:opacity var(--reveal-duration,500ms) cubic-bezier(.22,1,.36,1),transform var(--reveal-duration,500ms) cubic-bezier(.22,1,.36,1);transition-delay:calc(var(--reveal-delay,0ms)*var(--reveal-delay-factor))}
+.reveal-armed.reveal-visible{opacity:1;transform:none}
+/* FAQ answer expand/collapse (grid-rows trick, 250ms) */
+.faq-answer{display:grid;grid-template-rows:0fr;transition:grid-template-rows 250ms cubic-bezier(.22,1,.36,1)}
+.faq-answer.open{grid-template-rows:1fr}
+.faq-answer>div{overflow:hidden;min-height:0}
+@media (prefers-reduced-motion:reduce){
+  .reveal-armed{opacity:1!important;transform:none!important}
+  .faq-answer{transition:none}
+}
