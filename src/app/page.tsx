@@ -173,6 +173,7 @@ export default function LandingPage() {
             <div className="relative">
               <GlobalSeasonalEffects />
               <div className="relative z-10">
+            <div data-brand-start aria-hidden className="mx-auto mb-5 h-11 sm:mb-6 sm:h-14" />
             <p className="mx-auto inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-muted/60 px-3.5 py-1.5 text-[11px] font-semibold text-muted2 sm:px-4 sm:text-xs">
               <span className="h-2 w-2 rounded-full bg-accent" /> Your portfolio. Your identity.
             </p>
