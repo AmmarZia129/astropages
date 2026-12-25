@@ -3,7 +3,7 @@ import React,{useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import {usePathname,useRouter} from "next/navigation";
 import {LayoutDashboard,BarChart3,Users,FolderGit2,LayoutTemplate,CreditCard,FileText,Settings,ScrollText,
- Flag,MessageSquareWarning,ChevronsLeft,ChevronsRight,Menu,X,Search,LogOut,ArrowLeft,ShieldCheck,Loader2} from "lucide-react";
+ Flag,MessageSquareWarning,Sparkles,ChevronsLeft,ChevronsRight,Menu,X,Search,LogOut,ArrowLeft,ShieldCheck,Loader2} from "lucide-react";
 import {useApp} from "@/lib/store";
 import {Logo,useToast} from "@/components/ui/ui";
 import ThemeToggle from "@/components/theme/ThemeToggle";
@@ -19,7 +19,8 @@ const GROUPS:{label:string;items:{href:string;label:string;Icon:any}[]}[]=[
    {href:"/admin/templates",label:"Templates",Icon:LayoutTemplate},
    {href:"/admin/subscriptions",label:"Subscriptions",Icon:CreditCard},
    {href:"/admin/reports",label:"Reports",Icon:Flag},
-   {href:"/admin/feedback",label:"Feedback",Icon:MessageSquareWarning}]},
+   {href:"/admin/feedback",label:"Feedback",Icon:MessageSquareWarning},
+   {href:"/admin/ai",label:"AI Management",Icon:Sparkles}]},
  {label:"Platform",items:[
    {href:"/admin/content",label:"Content",Icon:FileText},
    {href:"/admin/settings",label:"Settings",Icon:Settings},
@@ -28,7 +29,7 @@ const GROUPS:{label:string;items:{href:string;label:string;Icon:any}[]}[]=[
 const TITLES:Record<string,string>={ "/admin":"Dashboard","/admin/analytics":"Analytics","/admin/users":"Users",
  "/admin/portfolios":"Portfolios","/admin/templates":"Templates","/admin/subscriptions":"Subscriptions",
  "/admin/reports":"Reports","/admin/feedback":"Feedback","/admin/content":"Content",
- "/admin/settings":"Settings","/admin/activity":"Activity Log"};
+ "/admin/settings":"Settings","/admin/activity":"Activity Log","/admin/ai":"AI Management"};
 
 function CommandPalette({open,onClose}:{open:boolean;onClose:()=>void}){
  const router=useRouter();

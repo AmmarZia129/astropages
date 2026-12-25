@@ -491,6 +491,63 @@ unchanged until you republish). As an admin: Admin Panel link appears only
 for admins; check Settings (Pro price USD, new feature flags), and confirm
 a normal user cannot open `/admin` or read another user's inbox/résumés.
 
+## Gemini AI assistant
+
+Optional AI help inside the portfolio editor (sparkle **AI Assistant** button):
+Generate with AI, Writing Assistant (improve/grammar/professional/concise/
+expand/simplify/first/third person), Project Description generator, Portfolio
+Reviewer, and Design Advisor (recommends only real AstroPages templates).
+Nothing is applied or published without the user's approval; the AI only uses
+facts the user provides and never invents qualifications. The app works fully
+without AI — in demo mode or without a key the panel says so honestly and
+never fakes results.
+
+### Get a free Gemini API key (Google AI Studio)
+
+1. Go to <https://aistudio.google.com> and sign in with a Google account.
+2. Click **Get API key** → **Create API key** → pick/create a Google Cloud project.
+3. Copy the key. The free tier needs no billing/card; quotas are per model
+   and can change — check Google's current rate-limit docs.
+
+### Configure
+
+Set in Vercel → Project → Settings → Environment Variables (and `.env.local`
+locally), then redeploy:
+
+- `GEMINI_API_KEY` — server-only. **Never** prefix with `NEXT_PUBLIC_`, never
+  commit it, never paste it in chat. It is never sent to the browser or logged.
+- `GEMINI_MODEL` — optional; defaults to `gemini-3.5-flash-lite` (free tier).
+  The admin panel's model setting takes precedence over this variable.
+
+Run migration `supabase/migrations/0006_gemini_ai.sql` (after 0001–0005) in
+the Supabase SQL Editor. It adds `ai_settings`, `ai_usage`, an admin-only
+`ai_usage_summary` view, and atomic reserve/finish RPCs. No key is stored in
+the database and no prompt/response content is logged — feature + status only.
+
+### Limits and admin
+
+- Default **5 AI requests per user per day** and a **200/day global cap**,
+  both adjustable in **Admin → AI Management** (`/admin/ai`), along with
+  enable/disable, model ID, usage analytics and resetting today's counters.
+  Changes are server-authorized and audit-logged.
+- Limits are enforced atomically in Postgres, so parallel requests cannot
+  bypass them. Failed requests count at most 3/user/day.
+- When a limit or Google's free quota is hit, users see a friendly
+  "temporarily unavailable" message and manual editing keeps working.
+  There is **no paid fallback**. Google does not expose remaining quota via
+  the API, so the admin page does not pretend to know it.
+
+### Privacy
+
+Before every request the panel shows exactly what will be sent. Email
+addresses, phone numbers and secret-looking text are stripped server-side;
+only the fields needed for the task are sent, and only on explicit user
+action. Content sent through Google's free API tier may be handled under
+Google's applicable data-use terms — users are told not to include anything
+private. Model output is validated as structured JSON and treated as
+untrusted plain text (no HTML/scripts ever render).
+
+
 ## Costs and limits
 
 - **Vercel Hobby** is free but its terms are for **personal,

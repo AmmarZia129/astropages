@@ -5,12 +5,13 @@ import { useSearchParams } from "next/navigation";
 import {
   ArrowLeft, ChevronDown, ChevronUp, Copy, Eye, EyeOff, GripVertical, History,
   Monitor, Plus, Redo2, Rocket, Save, Share2, Smartphone, Tablet, Trash2,
-  Undo2, X,
+  Undo2, X, Sparkles,
 } from "lucide-react";
 import ImageUpload from "@/components/shared/ImageUpload";
 import PortfolioView, { GRADIENT_PRESETS } from "@/components/templates/PortfolioView";
 import Gallery from "@/components/templates/Gallery";
 import ShareDialog from "@/components/share/ShareDialog";
+import AiAssistant from "@/components/ai/AiAssistant";
 import { Btn, Card, Confirm, Field, inputCls, useToast } from "@/components/ui/ui";
 import { useApp } from "@/lib/store";
 import {
@@ -57,6 +58,9 @@ export default function LiveEditor() {
   const [mobileTab, setMobileTab] = useState<"edit" | "preview">("edit");
   const [fullPreview, setFullPreview] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiTool, setAiTool] = useState<"home"|"generate"|"improve"|"project"|"review"|"design">("home");
+  const openAi=(t:typeof aiTool)=>{setAiTool(t);setAiOpen(true)};
   const [publishing, setPublishing] = useState(false);
   const [newSkill, setNewSkill] = useState("");
   const [confirm, setConfirm] = useState<{ title: string; body: string; action: () => void } | null>(null);
@@ -232,6 +236,11 @@ export default function LiveEditor() {
             <textarea className={inputCls} rows={2} maxLength={240} value={data.intro} onChange={e => patch({ intro: e.target.value })} /></Field>
           <Field label="Biography" hint={`${data.about.length}/3000 characters.`}>
             <textarea className={inputCls} rows={6} maxLength={3000} value={data.about} onChange={e => patch({ about: e.target.value })} /></Field>
+          <div className="flex flex-wrap gap-2">
+            <Btn variant="ghost" onClick={() => openAi("improve")}><Sparkles size={15} />Improve writing with AI</Btn>
+            <Btn variant="ghost" onClick={() => openAi("generate")}><Sparkles size={15} />Generate with AI</Btn>
+            <Btn variant="ghost" onClick={() => openAi("review")}><Sparkles size={15} />Review my portfolio</Btn>
+          </div>
           <Field label="Languages" hint="Comma-separated — used by your résumé.">
             <input className={inputCls} value={(data.languages ?? []).join(", ")}
               onChange={e => patch({ languages: e.target.value.split(",").map(s => s.trim()).filter(Boolean) })}
@@ -297,6 +306,7 @@ export default function LiveEditor() {
                 <Field label="Duration"><input className={inputCls} value={pr.duration ?? ""} maxLength={60}
                   onChange={e => updProject(pr.id, { duration: e.target.value })} placeholder="Jan – Mar 2026" /></Field>
               </div>
+              <Btn variant="ghost" onClick={() => openAi("project")}><Sparkles size={15} />AI project description</Btn>
               <Field label="Short description">
                 <textarea className={inputCls} rows={2} maxLength={1000} value={pr.description}
                   onChange={e => updProject(pr.id, { description: e.target.value })} /></Field>
@@ -505,6 +515,7 @@ export default function LiveEditor() {
         <input type="checkbox" checked={a.animations !== false} className="w-4 h-4 accent-violet-600"
           onChange={e => patchA({ animations: e.target.checked })} />
         Decorative animations (typing, floating)</label>
+      <Btn variant="ghost" onClick={() => openAi("design")}><Sparkles size={15} />AI Design Advisor</Btn>
       <p className="text-xs text-muted2">Your portfolio appearance is independent of the AstroPages dashboard theme.</p>
     </Card>
   );
@@ -581,6 +592,7 @@ export default function LiveEditor() {
               <Icon size={15} /></button>
           ))}
         </div>
+        <Btn variant="ghost" onClick={() => openAi("home")}><Sparkles size={15} />AI Assistant</Btn>
         <Btn variant="ghost" onClick={() => setFullPreview(true)}><Eye size={15} />Preview</Btn>
         {data.published && data.slug &&
           <Btn variant="ghost" onClick={() => setShareOpen(true)}><Share2 size={15} />Share</Btn>}
@@ -638,6 +650,7 @@ export default function LiveEditor() {
           <div className="flex-1 overflow-y-auto"><PortfolioView d={data} /></div>
         </div>
       )}
+      <AiAssistant open={aiOpen} onClose={() => setAiOpen(false)} data={data} patch={patch} initialTool={aiTool} />
       <ShareDialog open={shareOpen} onClose={() => setShareOpen(false)} data={data} url={publicUrl} />
       <Confirm open={!!confirm} title={confirm?.title ?? ""} body={confirm?.body ?? ""}
         onCancel={() => setConfirm(null)}
