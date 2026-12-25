@@ -11,9 +11,11 @@ import { fetchDetectedCountry, fetchOccasions } from "@/lib/regional/data";
 import { storedDetectedCountry } from "@/lib/regional/location-client";
 import SeasonalEffects from "./SeasonalEffects";
 
-/* The ONE global seasonal layer, mounted in the root layout so it covers
-   every route (landing, dashboard, editor, templates, public portfolios…)
-   and survives client-side navigation without remounting. Country comes
+/* Homepage-hero seasonal layer, mounted ONLY inside the landing hero
+   container (headline/CTA/template-selector block, not the portfolio
+   preview). The particle canvas is absolutely positioned in that hero
+   and scrolls away with it; the greeting pill stays floating
+   bottom-left on the homepage only. Country comes
    from the saved preference when signed in, else IP detection; the effect
    and the single greeting activate/deactivate automatically by local date.
    Detection failure never blocks the site. No GPS is requested here. */
@@ -80,18 +82,19 @@ export default function GlobalSeasonalEffects() {
   if (!ready || !regional.specialEffects) return null; // homepage-only; OFF hides effects + greeting // avoid flashing effects before the toggle loads
   return (
     <>
-      {active.spec && <SeasonalEffects spec={active.spec} global />}
+      {active.spec && <SeasonalEffects spec={active.spec} />}
       {active.greeting && dismissedKey !== greetKey && (
         <div role="status"
-          className="fixed bottom-4 left-4 z-[35] flex items-center gap-2 rounded-full border border-accent/25 bg-card/90 py-1.5 pl-3.5 pr-1.5 text-sm font-medium text-mist shadow-lg backdrop-blur">
+          style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)" }}
+          className="fixed left-4 z-[35] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-accent/25 bg-card/90 py-1.5 pl-3.5 pr-1.5 text-sm font-medium text-mist shadow-lg backdrop-blur">
           <span aria-hidden="true">{active.emoji}</span>
-          <span>{active.greeting}</span>
+          <span className="min-w-0 truncate">{active.greeting}</span>
           <button type="button" aria-label="Dismiss seasonal greeting"
             onClick={() => {
               try { localStorage.setItem(greetKey, "1"); } catch { /* ignore */ }
               setDismissedKey(greetKey);
             }}
-            className="rounded-full p-1 text-muted2 hover:bg-muted hover:text-mist">
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted2 hover:bg-muted hover:text-mist">
             <X size={14} />
           </button>
         </div>

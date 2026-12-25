@@ -4,15 +4,19 @@ import { useTheme } from "next-themes";
 import { boundaryOpacity, effectiveRegionHeight, particleCount, shouldAnimate, type EffectSpec } from "@/lib/regional/effects";
 
 /* Seasonal particle layer (canvas): snowfall, fireworks/confetti, floating
-   lanterns, golden particles, leaves, petals, sunlight. Mounted once
-   globally as a fixed viewport overlay by GlobalSeasonalEffects.
+   lanterns, golden particles, leaves, petals, sunlight. Mounted ONLY
+   inside the homepage hero container as an absolutely positioned,
+   overflow-hidden overlay — never fixed, never on body/viewport/layout,
+   so it scrolls away with the hero and never covers the portfolio
+   preview or lower sections.
    Safety/perf: pointer-events none, transparent, no layout impact,
-   z-index below headers/menus/modals; pauses when the tab is hidden;
-   reduced density on mobile; prefers-reduced-motion renders one static
-   frame; every frame/timer/listener is cleaned up on unmount or spec
+   behind hero content; pauses when the tab is hidden; reduced density
+   on mobile; prefers-reduced-motion renders one static frame; every
+   frame/timer/listener/observer is cleaned up on unmount or spec
    change, so toggling effects off stops all background work. */
-export default function SeasonalEffects({ spec, density = 1, global = false }:
-  { spec: EffectSpec; density?: number; global?: boolean }) {
+export default function SeasonalEffects({ spec, density = 1 }:
+  { spec: EffectSpec; density?: number }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLCanvasElement>(null);
   const { resolvedTheme } = useTheme();
   const light = resolvedTheme === "light";
@@ -20,16 +24,18 @@ export default function SeasonalEffects({ spec, density = 1, global = false }:
 
   useEffect(() => {
     const canvas = ref.current;
-    if (!canvas) return;
+    const wrap = wrapRef.current;
+    if (!canvas || !wrap) return;
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const cfg = spec.config;
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     let W = 0, H = 0, regionH = 0;
     const resize = () => {
-      W = global ? window.innerWidth : canvas.parentElement?.clientWidth || canvas.clientWidth || 600;
-      H = global ? window.innerHeight : canvas.parentElement?.clientHeight || canvas.clientHeight || 200;
-      regionH = global ? effectiveRegionHeight(cfg, W) * H : H;
+      // Canvas is sized to the hero container, not the viewport.
+      W = wrap.clientWidth || 600;
+      H = wrap.clientHeight || 200;
+      regionH = effectiveRegionHeight(cfg, W) * H;
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -41,8 +47,8 @@ export default function SeasonalEffects({ spec, density = 1, global = false }:
     const count = particleCount(cfg, W, density);
     interface P { x: number; y: number; vx: number; vy: number; r: number;
       c: string; rot: number; vr: number; life: number; age: number; sway: number }
-    /* Boundary: particles exist only inside the top region of the
-       viewport (global) and fade out by height — content below is clear. */
+    /* Boundary: particles exist only inside the hero container and fade
+       out by hero-relative height — preview/lower sections stay clear. */
     const spawnX = () => cfg.position === "top-corners"
       ? (Math.random() < 0.5 ? rand(0, W * 0.22) : rand(W * 0.78, W))
       : rand(0, W);
@@ -67,7 +73,7 @@ export default function SeasonalEffects({ spec, density = 1, global = false }:
     const drawCrescent = () => {
       if (spec.kind !== "lanterns") return;
       ctx.save(); ctx.globalAlpha = 0.85; ctx.fillStyle = "#f6c453";
-      const cx = W - 46, cy = 84;
+      const cx = W - 46, cy = Math.min(84, H * 0.18);
       ctx.beginPath(); ctx.arc(cx, cy, 15, 0, Math.PI * 2); ctx.fill();
       ctx.globalCompositeOperation = "destination-out";
       ctx.beginPath(); ctx.arc(cx + 7, cy - 4, 13, 0, Math.PI * 2); ctx.fill();
@@ -79,7 +85,7 @@ export default function SeasonalEffects({ spec, density = 1, global = false }:
       const fade = cfg.duration > 0
         ? Math.min(1, p.age / 0.8, Math.max(0, (cfg.duration - p.age) / 1.2)) : 1;
       ctx.globalAlpha = cfg.opacity * p.life * fade
-        * (global ? boundaryOpacity(p.y / H, cfg) : 1);
+        * boundaryOpacity(H > 0 ? p.y / H : 1, cfg);
       // Snow needs contrast in light mode; white-on-white would vanish.
       ctx.fillStyle = spec.kind === "snow" && light ? "#7ea6c9" : p.c;
       ctx.translate(p.x, p.y);
@@ -139,26 +145,34 @@ export default function SeasonalEffects({ spec, density = 1, global = false }:
       clearTimeout(resizeTimer);
       resizeTimer = setTimeout(() => { resize(); if (!running) frame(); }, 150);
     };
+    const ro = typeof ResizeObserver !== "undefined"
+      ? new ResizeObserver(onResize) : null;
+    ro?.observe(wrap);
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("resize", onResize);
+    if (!ro) window.addEventListener("resize", onResize);
     start();
     return () => {
       stop();
       clearTimeout(resizeTimer);
+      ro?.disconnect();
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("resize", onResize);
       ctx.clearRect(0, 0, W, H);
     };
     // specKey captures kind/colors/config; light re-renders snow contrast.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [specKey, density, global, light]);
+  }, [specKey, density, light]);
 
-  const mask = global
-    ? `linear-gradient(to bottom, black ${spec.config.fadeStart * 100}vh, transparent ${spec.config.fadeEnd * 100}vh)`
-    : undefined;
-  return <canvas ref={ref} aria-hidden="true"
-    style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
-    className={global
-      ? "pointer-events-none fixed inset-0 z-[45] h-full w-full"
-      : "pointer-events-none absolute inset-0 h-full w-full"} />;
+  // Hero-relative fade: clear to fadeStart, transparent by fadeEnd,
+  // invisible for the final stretch of the hero — no visible line.
+  const mask =
+    `linear-gradient(to bottom, black ${spec.config.fadeStart * 100}%, transparent ${spec.config.fadeEnd * 100}%)`;
+  return (
+    <div ref={wrapRef} aria-hidden="true"
+      className="pointer-events-none absolute inset-0 z-0 overflow-hidden">
+      <canvas ref={ref} aria-hidden="true"
+        style={{ maskImage: mask, WebkitMaskImage: mask }}
+        className="pointer-events-none absolute inset-0 h-full w-full" />
+    </div>
+  );
 }

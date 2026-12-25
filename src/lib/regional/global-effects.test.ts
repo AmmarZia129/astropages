@@ -118,33 +118,35 @@ describe("performance guards", () => {
   });
 });
 
-describe("effect boundaries (top region only)", () => {
+describe("effect boundaries (homepage hero only)", () => {
   const specFor = (kind: string) =>
     resolveActiveSeasonal({ countryCode: "PK", date: dec25 }).spec!;
-  it("snow: clear 0–20vh, fade 20–30vh, invisible below 30vh", () => {
+  it("snow: clear top 65% of hero, fade 65–90%, invisible final 10%", () => {
     const cfg = specFor("snow").config;
-    expect([cfg.regionHeight, cfg.fadeStart, cfg.fadeEnd]).toEqual([0.3, 0.2, 0.3]);
+    expect([cfg.regionHeight, cfg.fadeStart, cfg.fadeEnd]).toEqual([0.9, 0.65, 0.9]);
     expect(boundaryOpacity(0, cfg)).toBe(1);
-    expect(boundaryOpacity(0.2, cfg)).toBe(1);
-    expect(boundaryOpacity(0.25, cfg)).toBeCloseTo(0.5);
-    expect(boundaryOpacity(0.3, cfg)).toBe(0);
-    expect(boundaryOpacity(0.8, cfg)).toBe(0);
+    expect(boundaryOpacity(0.65, cfg)).toBe(1);
+    expect(boundaryOpacity(0.775, cfg)).toBeCloseTo(0.5);
+    expect(boundaryOpacity(0.9, cfg)).toBe(0);
+    expect(boundaryOpacity(1, cfg)).toBe(0);
   });
-  it("every effect is confined to the top 30% (fireworks 25%, sun 18%)", () => {
+  it("every effect fades out inside the hero (fireworks 85%, sun glow 45%)", () => {
     const cases: [string, Date, number][] = [
-      ["PK", new Date(2027, 0, 1), 0.25],   // fireworks
-      ["PK", new Date(2026, 1, 25), 0.3],   // lanterns
-      ["PK", new Date(2026, 2, 21), 0.3],   // Eid golden
-      ["GB", new Date(2026, 9, 15), 0.3],   // leaves
-      ["GB", new Date(2026, 3, 15), 0.3],   // petals
-      ["AU", dec25, 0.18],                  // summer glow
+      ["PK", new Date(2027, 0, 1), 0.85],  // fireworks
+      ["PK", new Date(2026, 1, 25), 0.9],  // lanterns
+      ["PK", new Date(2026, 2, 21), 0.9],  // Eid golden
+      ["GB", new Date(2026, 9, 15), 0.9],  // leaves
+      ["GB", new Date(2026, 3, 15), 0.9],  // petals
+      ["AU", dec25, 0.45],                 // summer glow
     ];
     for (const [cc, date, max] of cases) {
       const cfg = resolveActiveSeasonal({ countryCode: cc, date }).spec!.config;
       expect(cfg.regionHeight).toBeLessThanOrEqual(max);
+      expect(cfg.regionHeight).toBeLessThan(1); // never reaches hero bottom
       expect(cfg.fadeEnd).toBe(cfg.regionHeight);
       expect(cfg.fadeStart).toBeLessThan(cfg.fadeEnd);
       expect(boundaryOpacity(cfg.regionHeight, cfg)).toBe(0);
+      expect(boundaryOpacity(1, cfg)).toBe(0);
       expect(cfg.enabled).toBe(true);
       expect(cfg.position).toMatch(/^top/);
     }
@@ -158,15 +160,16 @@ describe("effect boundaries (top region only)", () => {
     const sun = resolveActiveSeasonal({ countryCode: "AU", date: dec25 }).spec!;
     expect(sun.config.position).toBe("top-edge");
   });
-  it("mobile region is shorter and density lower; boundaries same in dark/light", () => {
+  it("same hero boundaries on mobile/desktop; only density is reduced", () => {
     const cfg = specFor("snow").config;
-    expect(effectiveRegionHeight(cfg, 390)).toBeLessThan(effectiveRegionHeight(cfg, 1440));
-    expect(effectiveRegionHeight(cfg, 1440)).toBe(0.3);
+    expect(effectiveRegionHeight(cfg, 390)).toBe(effectiveRegionHeight(cfg, 1440));
+    expect(effectiveRegionHeight(cfg, 1440)).toBe(0.9);
+    expect(particleCount(cfg, 390)).toBeLessThan(particleCount(cfg, 1440));
   });
-  it("admin boundary overrides are clamped; enabled:0 disables the effect", () => {
+  it("admin boundary overrides are clamped inside the hero; enabled:0 disables", () => {
     const base = specFor("snow");
-    const tuned = withEffectConfig(base, { regionHeight: 0.9, fadeStart: 0.4, fadeEnd: 0.1 });
-    expect(tuned.config.regionHeight).toBeLessThanOrEqual(0.5);
+    const tuned = withEffectConfig(base, { regionHeight: 2, fadeStart: 0.4, fadeEnd: 0.1 });
+    expect(tuned.config.regionHeight).toBeLessThanOrEqual(1);
     expect(tuned.config.fadeEnd).toBeGreaterThanOrEqual(tuned.config.fadeStart);
     const occasions = mergeOccasions([{ id: "pk-ramadan", effect_config: { enabled: 0 } }]);
     const a = resolveActiveSeasonal({ countryCode: "PK", date: new Date(2026, 1, 25), occasions });

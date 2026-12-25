@@ -6,8 +6,8 @@ import {
 /* Central seasonal-effects engine: which effect + greeting is active for a
    country on a local date, and each effect's rendering configuration.
    Pure logic, unit-tested; canvas rendering lives in
-   components/regional/SeasonalEffects.tsx, mounted once globally by
-   GlobalSeasonalEffects in the root layout. */
+   components/regional/SeasonalEffects.tsx, mounted only inside the
+   homepage hero (headline/CTA/selector block) — never globally. */
 export type EffectKind = SeasonalEffectKind;
 export const EFFECT_KINDS: EffectKind[] = [
   "snow", "fireworks", "lanterns", "festive", "national",
@@ -34,9 +34,9 @@ export interface EffectConfig {
   duration: number;
   /** Fraction of `count` used on small screens. */
   mobileDensity: number;
-  /* Viewport-relative boundary: effects live only in the top region.
-     Clear until fadeStart, fading to invisible at fadeEnd (= regionHeight),
-     nothing below. Fractions of viewport height. */
+  /* Hero-relative boundary: effects live only inside the homepage hero
+     container. Clear until fadeStart, fading to invisible at fadeEnd
+     (= regionHeight), nothing below. Fractions of hero height. */
   regionHeight: number;
   fadeStart: number;
   fadeEnd: number;
@@ -47,20 +47,20 @@ export interface EffectSpec {
 }
 
 const CONFIGS: Record<EffectKind, EffectConfig> = {
-  // Snow: clear 0–20vh, fade 20–30vh, invisible below 30vh.
-  snow:      { enabled: true, count: 140, particleDensity: 1, speed: 1, animationSpeed: 1, opacity: 0.95, size: [1.4, 4], movement: "fall", duration: 0, mobileDensity: 0.65, regionHeight: 0.30, fadeStart: 0.20, fadeEnd: 0.30, position: "top" },
-  // New Year: upper 25% only, never full-screen.
-  fireworks: { enabled: true, count: 70, particleDensity: 1, speed: 1, animationSpeed: 1, opacity: 0.9, size: [2, 4.5], movement: "burst", duration: 6, mobileDensity: 0.5, regionHeight: 0.25, fadeStart: 0.15, fadeEnd: 0.25, position: "top" },
+  // Snow: clear top 65% of hero, fade 65–90%, invisible in final 10%.
+  snow:      { enabled: true, count: 140, particleDensity: 1, speed: 1, animationSpeed: 1, opacity: 0.95, size: [1.4, 4], movement: "fall", duration: 0, mobileDensity: 0.65, regionHeight: 0.90, fadeStart: 0.65, fadeEnd: 0.90, position: "top" },
+  // New Year: confined to hero, fades out before hero bottom.
+  fireworks: { enabled: true, count: 70, particleDensity: 1, speed: 1, animationSpeed: 1, opacity: 0.9, size: [2, 4.5], movement: "burst", duration: 6, mobileDensity: 0.5, regionHeight: 0.85, fadeStart: 0.60, fadeEnd: 0.85, position: "top" },
   // Ramadan: lanterns near top corners/header, particles in upper region.
-  lanterns:  { enabled: true, count: 16, particleDensity: 1, speed: 0.8, animationSpeed: 0.8, opacity: 0.9, size: [4, 8], movement: "rise", duration: 0, mobileDensity: 0.6, regionHeight: 0.30, fadeStart: 0.20, fadeEnd: 0.30, position: "top-corners" },
-  // Eid: golden particles, low density, top fade.
-  festive:   { enabled: true, count: 36, particleDensity: 1, speed: 0.9, animationSpeed: 0.9, opacity: 0.9, size: [1.5, 3.5], movement: "drift", duration: 8, mobileDensity: 0.5, regionHeight: 0.30, fadeStart: 0.20, fadeEnd: 0.30, position: "top" },
-  national:  { enabled: true, count: 60, particleDensity: 1, speed: 1, animationSpeed: 1, opacity: 0.9, size: [2, 4.5], movement: "burst", duration: 6, mobileDensity: 0.5, regionHeight: 0.30, fadeStart: 0.20, fadeEnd: 0.30, position: "top" },
-  leaves:    { enabled: true, count: 36, particleDensity: 1, speed: 0.9, animationSpeed: 0.9, opacity: 0.85, size: [3, 6], movement: "fall", duration: 0, mobileDensity: 0.5, regionHeight: 0.30, fadeStart: 0.20, fadeEnd: 0.30, position: "top" },
-  petals:    { enabled: true, count: 40, particleDensity: 1, speed: 0.8, animationSpeed: 0.8, opacity: 0.8, size: [3, 6], movement: "fall", duration: 0, mobileDensity: 0.5, regionHeight: 0.30, fadeStart: 0.20, fadeEnd: 0.30, position: "top" },
-  sparkles:  { enabled: true, count: 45, particleDensity: 1, speed: 0.7, animationSpeed: 0.7, opacity: 0.8, size: [1, 2.6], movement: "drift", duration: 7, mobileDensity: 0.5, regionHeight: 0.30, fadeStart: 0.20, fadeEnd: 0.30, position: "top" },
+  lanterns:  { enabled: true, count: 16, particleDensity: 1, speed: 0.8, animationSpeed: 0.8, opacity: 0.9, size: [4, 8], movement: "rise", duration: 0, mobileDensity: 0.6, regionHeight: 0.90, fadeStart: 0.65, fadeEnd: 0.90, position: "top-corners" },
+  // Eid: golden particles, low density, hero fade.
+  festive:   { enabled: true, count: 36, particleDensity: 1, speed: 0.9, animationSpeed: 0.9, opacity: 0.9, size: [1.5, 3.5], movement: "drift", duration: 8, mobileDensity: 0.5, regionHeight: 0.90, fadeStart: 0.65, fadeEnd: 0.90, position: "top" },
+  national:  { enabled: true, count: 60, particleDensity: 1, speed: 1, animationSpeed: 1, opacity: 0.9, size: [2, 4.5], movement: "burst", duration: 6, mobileDensity: 0.5, regionHeight: 0.90, fadeStart: 0.65, fadeEnd: 0.90, position: "top" },
+  leaves:    { enabled: true, count: 36, particleDensity: 1, speed: 0.9, animationSpeed: 0.9, opacity: 0.85, size: [3, 6], movement: "fall", duration: 0, mobileDensity: 0.5, regionHeight: 0.90, fadeStart: 0.65, fadeEnd: 0.90, position: "top" },
+  petals:    { enabled: true, count: 40, particleDensity: 1, speed: 0.8, animationSpeed: 0.8, opacity: 0.8, size: [3, 6], movement: "fall", duration: 0, mobileDensity: 0.5, regionHeight: 0.90, fadeStart: 0.65, fadeEnd: 0.90, position: "top" },
+  sparkles:  { enabled: true, count: 45, particleDensity: 1, speed: 0.7, animationSpeed: 0.7, opacity: 0.8, size: [1, 2.6], movement: "drift", duration: 7, mobileDensity: 0.5, regionHeight: 0.90, fadeStart: 0.65, fadeEnd: 0.90, position: "top" },
   // Summer: subtle glow at the top edge only.
-  sun:       { enabled: true, count: 24, particleDensity: 1, speed: 0.6, animationSpeed: 0.6, opacity: 0.7, size: [1.5, 3.5], movement: "drift", duration: 9, mobileDensity: 0.5, regionHeight: 0.18, fadeStart: 0.08, fadeEnd: 0.18, position: "top-edge" },
+  sun:       { enabled: true, count: 24, particleDensity: 1, speed: 0.6, animationSpeed: 0.6, opacity: 0.7, size: [1.5, 3.5], movement: "drift", duration: 9, mobileDensity: 0.5, regionHeight: 0.45, fadeStart: 0.20, fadeEnd: 0.45, position: "top-edge" },
 };
 const COLORS: Record<EffectKind, string[]> = {
   snow: ["#ffffff", "#dbeafe"],
@@ -104,11 +104,11 @@ export function withEffectConfig(spec: EffectSpec,
   }
   if (Number.isFinite(overrides.enabled)) c.enabled = overrides.enabled !== 0;
   if (Number.isFinite(overrides.regionHeight))
-    c.regionHeight = clamp(overrides.regionHeight, 0.05, 0.5);
+    c.regionHeight = clamp(overrides.regionHeight, 0.05, 1);
   if (Number.isFinite(overrides.fadeStart))
     c.fadeStart = clamp(overrides.fadeStart, 0, c.regionHeight);
   if (Number.isFinite(overrides.fadeEnd))
-    c.fadeEnd = clamp(overrides.fadeEnd, c.fadeStart, 0.5);
+    c.fadeEnd = clamp(overrides.fadeEnd, c.fadeStart, 1);
   c.fadeEnd = Math.max(c.fadeEnd, c.fadeStart);
   c.regionHeight = Math.max(c.regionHeight, c.fadeEnd);
   return { ...spec, config: c };
@@ -213,17 +213,18 @@ export function particleCount(config: EffectConfig, width: number, density = 1):
   const base = width < 640 ? config.count * config.mobileDensity : config.count;
   return Math.max(0, Math.round(base * config.particleDensity * density));
 }
-/** Per-particle opacity from its viewport-relative height: fully clear
+/** Per-particle opacity from its hero-relative height: fully clear
     until fadeStart, smooth linear fade to invisible at fadeEnd, zero below
-    the region — no visible boundary line. */
+    the hero region — no visible boundary line. */
 export function boundaryOpacity(yFraction: number, config: EffectConfig): number {
   if (yFraction <= config.fadeStart) return 1;
   if (yFraction >= config.fadeEnd) return 0;
   return 1 - (yFraction - config.fadeStart) / (config.fadeEnd - config.fadeStart);
 }
-/** Region height fraction for a viewport width (slightly shorter on mobile). */
-export function effectiveRegionHeight(config: EffectConfig, width: number): number {
-  return width < 640 ? config.regionHeight * 0.85 : config.regionHeight;
+/** Region height as a fraction of the hero container height. Same
+    boundaries on mobile and desktop (only particle density differs). */
+export function effectiveRegionHeight(config: EffectConfig, _width?: number): number {
+  return config.regionHeight;
 }
 /** Animation runs only when visible, enabled, and motion is allowed. */
 export function shouldAnimate(opts: {
