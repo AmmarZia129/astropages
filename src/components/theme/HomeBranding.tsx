@@ -5,7 +5,7 @@ import {useTheme} from "next-themes";
 import {Orbit,Sun,Moon,Monitor,Check,X} from "lucide-react";
 import {useApp} from "@/lib/store";
 import type {ThemePreference} from "@/types";
-import {TUTORIAL_KEY,initialStep,nextStep,scrollProgress,brandTextTransform,centeredStartX,type TutorialStep,type BrandGeom} from "@/lib/theme-tutorial";
+import {TUTORIAL_KEY,initialStep,nextStep,scrollProgress,lerpProgress,brandTextTransform,centeredStartX,type TutorialStep,type BrandGeom} from "@/lib/theme-tutorial";
 
 const OPTS:{id:ThemePreference;label:string;Icon:any}[]=[
  {id:"light",label:"Light theme",Icon:Sun},
@@ -24,7 +24,6 @@ export default function HomeBranding(){
  const [step,setStep]=useState<TutorialStep>("done");
  const [progress,setProgress]=useState(0);
  const [geom,setGeom]=useState<BrandGeom|null>(null);
- const [scrollY,setScrollY]=useState(0);
  const [textW,setTextW]=useState(112);
  const wrapRef=useRef<HTMLDivElement>(null);
  const spacerRef=useRef<HTMLSpanElement>(null);
@@ -59,9 +58,24 @@ export default function HomeBranding(){
  },[]);
  useEffect(()=>{setMounted(true);
   try{setStep(initialStep(localStorage.getItem(TUTORIAL_KEY)==="1"))}catch{}
-  let raf=0;
-  const onScroll=()=>{cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>{const p=scrollProgress(window.scrollY);setScrollY(window.scrollY);setProgress(reduced?(p>0.5?1:0):p)})};
-  onScroll();window.addEventListener("scroll",onScroll,{passive:true});
+  // Smoothed progress: displayed value lerps toward the scroll target each
+  // frame, so the brand text glides visibly and settles beside the icon.
+  let raf=0,running=false;
+  let target=scrollProgress(window.scrollY);
+  let current=target; // first paint matches scroll position, no load animation
+  setProgress(reduced?(target>0.5?1:0):current);
+  const tick=()=>{
+   current=lerpProgress(current,target);
+   setProgress(current);
+   if(current!==target){raf=requestAnimationFrame(tick)}
+   else running=false;
+  };
+  const onScroll=()=>{
+   target=scrollProgress(window.scrollY);
+   if(reduced){current=target;setProgress(target>0.5?1:0);return}
+   if(!running){running=true;raf=requestAnimationFrame(tick)}
+  };
+  window.addEventListener("scroll",onScroll,{passive:true});
   return ()=>{window.removeEventListener("scroll",onScroll);cancelAnimationFrame(raf)};
  },[]);
  const finish=(ev:"select"|"dismiss")=>{setStep(s=>nextStep(s,ev));
@@ -96,7 +110,7 @@ export default function HomeBranding(){
    </div>
    <Link ref={textRef} href="/" aria-label={`${name} home`}
       className="fixed left-0 top-0 z-[55] whitespace-nowrap font-display text-[17px] font-bold leading-none tracking-tight text-foreground will-change-transform sm:text-lg"
-      style={{transform:geom?brandTextTransform(progress,geom,scrollY):"translate(-9999px,-9999px)",transformOrigin:"left top",visibility:geom?"visible":"hidden"}}>
+      style={{transform:geom?brandTextTransform(progress,geom):"translate(-9999px,-9999px)",transformOrigin:"left top",visibility:geom?"visible":"hidden"}}>
       {name.slice(0,split)}<span className="text-accent">{name.slice(split)}</span>
     </Link>
    {step==="logo"&&!open&&(

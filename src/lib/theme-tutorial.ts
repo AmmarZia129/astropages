@@ -6,14 +6,25 @@ export function nextStep(step:TutorialStep,event:"logo-tap"|"select"|"dismiss"):
  if(step==="logo"&&event==="logo-tap")return "choose";
  return step;
 }
-export function scrollProgress(y:number){return Math.min(1,Math.max(0,y/160))}
+/** Long scroll range so the brand-name glide is clearly visible. */
+export const BRAND_SCROLL_RANGE=420;
+export function scrollProgress(y:number){return Math.min(1,Math.max(0,y/BRAND_SCROLL_RANGE))}
+/** Per-frame easing factor: displayed progress chases the scroll target,
+ *  so the text glides smoothly behind the scroll and settles into place. */
+export const BRAND_LERP=0.09;
+export function lerpProgress(current:number,target:number,factor=BRAND_LERP){
+ const next=current+(target-current)*factor;
+ return Math.abs(target-next)<0.001?target:next;
+}
 export interface BrandGeom{startX:number;startY:number;endX:number;endY:number;startScale:number}
 /** Brand TEXT only: starts centered in hero (startX/startY are viewport
- *  coords at scroll 0), ends beside the stationary navbar icon. */
-export function brandTextTransform(p:number,g:BrandGeom,scrollY=0){
+ *  coords at scroll 0), ends beside the stationary navbar icon. Position
+ *  is driven purely by (smoothed) progress so the text stays on screen
+ *  gliding between the two spots instead of being carried off by scroll. */
+export function brandTextTransform(p:number,g:BrandGeom){
  const e=p*p*(3-2*p); // smoothstep
  const x=g.startX+(g.endX-g.startX)*e;
- const y=(g.startY-scrollY)*(1-e)+g.endY*e;
+ const y=g.startY+(g.endY-g.startY)*e;
  const s=g.startScale+(1-g.startScale)*e;
  return `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${s.toFixed(3)})`;
 }
