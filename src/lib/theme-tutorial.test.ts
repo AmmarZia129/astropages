@@ -1,5 +1,5 @@
 import {describe,it,expect} from "vitest";
-import {initialStep,nextStep,scrollProgress,lerpProgress,BRAND_SCROLL_RANGE,brandTextTransform,centeredStartX} from "./theme-tutorial";
+import {initialStep,nextStep,scrollProgress,lerpProgress,BRAND_SCROLL_RANGE,brandTextTransform,centeredStartX,brandEndScale} from "./theme-tutorial";
 describe("theme tutorial",()=>{
  it("starts at logo, advances, completes",()=>{
   expect(initialStep(false)).toBe("logo");expect(initialStep(true)).toBe("done");
@@ -25,15 +25,18 @@ describe("theme tutorial",()=>{
   expect(q).toBe(0);
  });
  it("brand text: centered hero start -> navbar end, icon untouched",()=>{
-  const g={startX:70,startY:150,endX:56,endY:20,startScale:2};
-  expect(brandTextTransform(0,g)).toContain("translate(70.00px,150.00px) scale(2.000)");
-  expect(brandTextTransform(1,g)).toContain("translate(56.00px,20.00px) scale(1.000)");
+  const g={startX:70,startY:150,endX:56,endY:20,endScale:.5};
+  // rendered at large hero size: scale 1 at start (sharp), down to navbar
+  expect(brandTextTransform(0,g)).toContain("translate(70.00px,150.00px) scale(1.000)");
+  expect(brandTextTransform(1,g)).toContain("translate(56.00px,20.00px) scale(0.500)");
   // midway is between start and end on both axes, never overshoots
   const mid=brandTextTransform(.5,g);
-  expect(mid).toContain("translate(63.00px,85.00px) scale(1.500)");
+  expect(mid).toContain("translate(63.00px,85.00px) scale(0.750)");
  });
  it("centered start fits 360px",()=>{
-  const x=centeredStartX(360,110,2);
+  const x=centeredStartX(360,220,1); // large-render width, no upscale
   expect(x).toBe(70);expect(x+220).toBeLessThanOrEqual(360);
+  expect(brandEndScale(390)).toBe(.5); // 34px hero -> 17px navbar
+  expect(brandEndScale(1440)).toBe(.45); // 40px hero -> 18px navbar
  });
 });

@@ -47,7 +47,7 @@
   color-scheme:dark;
 }
 html{scroll-behavior:smooth}
-body{background:rgb(var(--background));color:rgb(var(--foreground));font-family:Inter,system-ui,sans-serif}
+body{background:rgb(var(--background));color:rgb(var(--foreground));font-family:Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
 ::selection{background:rgb(var(--accent)/.35)}
 input,textarea,select{color-scheme:inherit}
 /* Smooth, subtle theme transition (next-themes toggles .dark on <html>).

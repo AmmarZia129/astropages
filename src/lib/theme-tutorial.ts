@@ -16,7 +16,11 @@ export function lerpProgress(current:number,target:number,factor=BRAND_LERP){
  const next=current+(target-current)*factor;
  return Math.abs(target-next)<0.001?target:next;
 }
-export interface BrandGeom{startX:number;startY:number;endX:number;endY:number;startScale:number}
+/** Brand text is RENDERED at large hero size (34px mobile / 40px desktop)
+ *  and scaled DOWN to navbar size (17/18px). Scaling up a small raster
+ *  (old approach) looked blurry on desktop; downscaling stays sharp. */
+export function brandEndScale(viewportW:number){return viewportW<640?17/34:18/40}
+export interface BrandGeom{startX:number;startY:number;endX:number;endY:number;endScale:number}
 /** Brand TEXT only: starts centered in hero (startX/startY are viewport
  *  coords at scroll 0), ends beside the stationary navbar icon. Position
  *  is driven purely by (smoothed) progress so the text stays on screen
@@ -25,7 +29,7 @@ export function brandTextTransform(p:number,g:BrandGeom){
  const e=p*p*(3-2*p); // smoothstep
  const x=g.startX+(g.endX-g.startX)*e;
  const y=g.startY+(g.endY-g.startY)*e;
- const s=g.startScale+(1-g.startScale)*e;
+ const s=1+(g.endScale-1)*e; // 1 (sharp hero size) -> navbar scale
  return `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${s.toFixed(3)})`;
 }
 export function centeredStartX(viewportW:number,textW:number,scale:number){

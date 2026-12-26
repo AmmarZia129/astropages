@@ -5,7 +5,7 @@ import {useTheme} from "next-themes";
 import {Orbit,Sun,Moon,Monitor,Check,X} from "lucide-react";
 import {useApp} from "@/lib/store";
 import type {ThemePreference} from "@/types";
-import {TUTORIAL_KEY,initialStep,nextStep,scrollProgress,lerpProgress,brandTextTransform,centeredStartX,type TutorialStep,type BrandGeom} from "@/lib/theme-tutorial";
+import {TUTORIAL_KEY,initialStep,nextStep,scrollProgress,lerpProgress,brandTextTransform,centeredStartX,brandEndScale,type TutorialStep,type BrandGeom} from "@/lib/theme-tutorial";
 
 const OPTS:{id:ThemePreference;label:string;Icon:any}[]=[
  {id:"light",label:"Light theme",Icon:Sun},
@@ -24,7 +24,7 @@ export default function HomeBranding(){
  const [step,setStep]=useState<TutorialStep>("done");
  const [progress,setProgress]=useState(0);
  const [geom,setGeom]=useState<BrandGeom|null>(null);
- const [textW,setTextW]=useState(112);
+ const [textW,setTextW]=useState(126);
  const wrapRef=useRef<HTMLDivElement>(null);
  const spacerRef=useRef<HTMLSpanElement>(null);
  const textRef=useRef<HTMLAnchorElement>(null);
@@ -38,14 +38,14 @@ export default function HomeBranding(){
    const start=document.querySelector<HTMLElement>("[data-brand-start]");
    const spacer=spacerRef.current, text=textRef.current;
    if(!start||!spacer||!text)return;
-   const tw=text.offsetWidth, th=text.offsetHeight;
-   setTextW(tw);
-   const scale=window.innerWidth<640?2:2.3;
+   const tw=text.offsetWidth, th=text.offsetHeight; // large hero-size render
+   const endScale=brandEndScale(window.innerWidth);
+   setTextW(Math.round(tw*endScale)); // spacer reserves navbar-size slot
    const sr=start.getBoundingClientRect(), er=spacer.getBoundingClientRect();
    setGeom({
-    startX:centeredStartX(window.innerWidth,tw,scale),
-    startY:sr.top+window.scrollY+sr.height/2-(th*scale)/2,
-    endX:er.left, endY:er.top+er.height/2-th/2, startScale:scale});
+    startX:centeredStartX(window.innerWidth,tw,1),
+    startY:sr.top+window.scrollY+sr.height/2-th/2,
+    endX:er.left, endY:er.top+er.height/2-(th*endScale)/2, endScale});
   };
   measure();
   const ro=typeof ResizeObserver!=="undefined"?new ResizeObserver(measure):null;
@@ -109,7 +109,7 @@ export default function HomeBranding(){
     <span ref={spacerRef} aria-hidden className="block h-[26px] shrink-0" style={{width:textW}}/>
    </div>
    <Link ref={textRef} href="/" aria-label={`${name} home`}
-      className="fixed left-0 top-0 z-[55] whitespace-nowrap font-display text-[17px] font-bold leading-none tracking-tight text-foreground will-change-transform sm:text-lg"
+      className="fixed left-0 top-0 z-[55] whitespace-nowrap font-display text-[34px] font-bold leading-none tracking-tight text-foreground antialiased [text-rendering:optimizeLegibility] will-change-transform sm:text-[40px]"
       style={{transform:geom?brandTextTransform(progress,geom):"translate(-9999px,-9999px)",transformOrigin:"left top",visibility:geom?"visible":"hidden"}}>
       {name.slice(0,split)}<span className="text-accent">{name.slice(split)}</span>
     </Link>
