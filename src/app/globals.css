@@ -152,7 +152,7 @@ button:active{transform:scale(.98)}
    (hero / body / small), one main family + accent family for the
    headline accent words, one accent colour. */
 :root{--font-main:Inter,system-ui,sans-serif;--font-accent:Sora,Inter,system-ui,sans-serif;
- --text-hero:clamp(2.5rem,5vw,4.25rem);--text-body:1.125rem;--text-small:.875rem;
+ --text-hero:clamp(2.1rem,5vw,4.25rem);--text-body:1.125rem;--text-small:.875rem;
  --leading-hero:1.05;--leading-body:1.6;--leading-small:1.45;
  --weight-regular:400;--weight-medium:500;--weight-bold:700;--weight-black:800;
  --accent-solid:rgb(var(--accent));--neutral-tint:rgb(var(--surface));
@@ -198,3 +198,5 @@ button:disabled,a[aria-disabled="true"]{opacity:.5;cursor:not-allowed;transform:
 .ui-card-hover{transition:transform var(--interaction-duration) var(--interaction-ease),border-color var(--interaction-duration) var(--interaction-ease)}
 @media (hover:hover){.ui-card-hover:hover{border-color:rgb(var(--accent)/.45)}}
 @media (prefers-reduced-motion:reduce){button:active,a:active{transform:none}.btn-state[data-state="loading"]::after{animation:none}}
+
+@media (max-width:767px){.hero-title{overflow-wrap:break-word}.reveal-word{white-space:normal}}
