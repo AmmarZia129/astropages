@@ -189,3 +189,12 @@ button:active,a:active{transform:scale(.97)}
 @media (prefers-reduced-motion:reduce){.scroll-hero{background:rgb(var(--background))}[data-parallax]{transform:none!important}}
 
 .reveal-word{display:inline-block;white-space:nowrap}
+/* Global micro-interactions (dashboard/settings/editor/templates/admin/public) */
+:root{--interaction-duration:150ms;--interaction-ease:cubic-bezier(.22,1,.36,1)}
+button,a,[role="button"]{transition-duration:var(--interaction-duration);transition-timing-function:var(--interaction-ease)}
+button:disabled,a[aria-disabled="true"]{opacity:.5;cursor:not-allowed;transform:none!important}
+.btn-state[data-state="loading"]::after{content:"";width:14px;height:14px;margin-left:2px;border-radius:50%;border:2px solid currentColor;border-top-color:transparent;animation:btn-spin .7s linear infinite}
+@keyframes btn-spin{to{transform:rotate(360deg)}}
+.ui-card-hover{transition:transform var(--interaction-duration) var(--interaction-ease),border-color var(--interaction-duration) var(--interaction-ease)}
+@media (hover:hover){.ui-card-hover:hover{border-color:rgb(var(--accent)/.45)}}
+@media (prefers-reduced-motion:reduce){button:active,a:active{transform:none}.btn-state[data-state="loading"]::after{animation:none}}

@@ -13,9 +13,9 @@ export const Logo=({light=false,compact=false}:{light?:boolean;compact?:boolean}
     :<><span className="grid place-items-center w-9 h-9 rounded-xl bg-accent text-white"><Orbit size={20}/></span>
       <span className={`text-foreground ${compact?"hidden min-[430px]:inline":""}`}>{name.slice(0,split)}<span className="text-accent">{name.slice(split)}</span></span></>}
  </Link>);};
-export const Btn=({children,href,onClick,variant="primary",type,disabled,className=""}:any)=>{
+export const Btn=({children,href,onClick,variant="primary",type,disabled,className="",state}:any)=>{
  const cls=`inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 text-sm font-semibold transition hover:-translate-y-0.5 disabled:opacity-50 disabled:translate-y-0 ${variant==="primary"?"bg-accent text-white btn-state":variant==="ghost"?"border border-border text-mist hover:bg-muted":"bg-muted text-mist hover:bg-muted"} ${className}`;
- return href?<Link href={href} className={cls}>{children}</Link>:<button type={type||"button"} onClick={onClick} disabled={disabled} className={cls}>{children}</button>};
+ const busy=state==="loading";return href?<Link href={href} className={cls} data-state={state} aria-busy={busy||undefined}>{children}</Link>:<button type={type||"button"} onClick={onClick} disabled={disabled||busy} className={cls} data-state={state} aria-busy={busy||undefined}>{children}</button>};
 export const Field=({label,children,hint}:{label:string;children:React.ReactNode;hint?:string})=>(<label className="block"><span className="block text-xs font-semibold uppercase tracking-wider text-muted2 mb-1.5">{label}</span>{children}{hint&&<span className="block text-xs text-muted2 mt-1">{hint}</span>}</label>);
 export const inputCls="w-full rounded-xl bg-ink/70 border border-border px-3.5 py-2.5 text-sm text-mist placeholder:text-muted-foreground outline-none focus:border-accent/70 focus:ring-2 focus:ring-accent/20";
 export const Card=({children,className=""}:any)=>(<div className={`ui-card-hover rounded-2xl border border-border bg-card/80 shadow-card2 ${className}`}>{children}</div>);
