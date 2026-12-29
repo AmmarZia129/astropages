@@ -179,6 +179,8 @@ function SectionHead({ eyebrow, title, sub }: { eyebrow: string; title: string; 
 export default function LandingPage() {
   const { demo, settings } = useApp();
   const [pinStep, setPinStep] = useState(0);
+  const [heroArmed, setHeroArmed] = useState(false);
+  useEffect(() => { const r = requestAnimationFrame(() => setHeroArmed(true)); return () => cancelAnimationFrame(r); }, []);
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let raf = 0, ticking = false;
@@ -220,7 +222,7 @@ export default function LandingPage() {
             <div className="relative">
               <GlobalSeasonalEffects />
               <div className="relative z-10">
-            <div className="grid items-center gap-12 lg:grid-cols-12"><div className="lg:col-span-6"><div data-brand-start aria-hidden className="mx-auto mb-5 h-11 sm:mb-6 sm:h-14" />
+            <div className={`grid items-center gap-12 lg:grid-cols-12 ${heroArmed ? "hero-armed" : ""}`}><div className="lg:col-span-6"><div data-brand-start aria-hidden className="mx-auto mb-5 h-11 sm:mb-6 sm:h-14" />
             <h1 aria-label="Build a portfolio that gets noticed." className="hero-title mt-8">
               <span aria-hidden="true">{"Build a portfolio that".split(" ").map((w,wi)=><span key={wi} className="reveal-word">{w.split("").map((c,i)=><span key={i} className="reveal-letter" style={{animationDelay:`${(wi*6+i)*30}ms`}}>{c}</span>)}{"\u00a0"}</span>)}<span className="accent-word">{"gets noticed.".split(" ").map((w,wi)=><span key={wi} className="reveal-word">{w.split("").map((c,i)=><span key={i} className="reveal-letter" style={{animationDelay:`${720+(wi*5+i)*30}ms`}}>{c}</span>)}{wi===0?"\u00a0":""}</span>)}</span></span>
             </h1>

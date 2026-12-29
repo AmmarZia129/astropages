@@ -165,8 +165,9 @@ button:active{transform:scale(.98)}
    1.2s ease-out total feel, no bounce. No-JS/reduced-motion: visible. */
 @keyframes letter-in{from{opacity:0;transform:translateY(.35em);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
 @keyframes rise-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
-.reveal-letter{display:inline-block;animation:letter-in .7s var(--ease-out) both}
-.reveal-after{animation:rise-in .8s var(--ease-out) both}
+.reveal-letter{display:inline-block}
+.hero-armed .reveal-letter{animation:letter-in .7s var(--ease-out) both}
+.hero-armed .reveal-after{animation:rise-in .8s var(--ease-out) both}
 @media (prefers-reduced-motion:reduce){.reveal-letter,.reveal-after{animation:none}}
 /* Micro-interactions */
 a,button{transition:color var(--motion-fast) var(--ease-out),background-color var(--motion-fast) var(--ease-out),border-color var(--motion-fast) var(--ease-out),transform var(--motion-fast) var(--ease-out),opacity var(--motion-fast) var(--ease-out)}
