@@ -23,8 +23,12 @@ export default function LocationConsent() {
   useEffect(() => {
     if (!ready) return;
     if (shouldShowConsent(readConsent())) {
-      const t = setTimeout(() => setShow(true), 1200); // let the page settle first
-      return () => clearTimeout(t);
+      // Keep the first screen to one headline and one main button:
+      // only ask after the visitor has scrolled past the hero.
+      const onScroll = () => { if (window.scrollY > 600) { setShow(true); window.removeEventListener("scroll", onScroll); } };
+      window.addEventListener("scroll", onScroll, { passive: true });
+      onScroll();
+      return () => window.removeEventListener("scroll", onScroll);
     }
     void refreshLocationIfDue();
   }, [ready]);

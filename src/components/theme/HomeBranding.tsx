@@ -113,7 +113,7 @@ export default function HomeBranding(){
       style={{transform:geom?brandTextTransform(progress,geom):"translate(-9999px,-9999px)",transformOrigin:"left top",visibility:geom?"visible":"hidden"}}>
       {name.slice(0,split)}<span className="text-accent">{name.slice(split)}</span>
     </Link>
-   {step==="logo"&&!open&&(
+   {step==="logo"&&!open&&progress>0.15&&(
     <div role="status" className="absolute left-0 top-full z-[60] mt-3 w-56 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-3 text-sm text-foreground shadow-xl motion-safe:animate-[fadeSlide_.2s_ease-out]">
       <span aria-hidden className="absolute -top-1.5 left-4 h-3 w-3 rotate-45 border-l border-t border-border bg-card"/>
       Tap the AstroPages logo to change your theme.

@@ -132,3 +132,59 @@ button:active{transform:scale(.98)}
   .reveal-armed{opacity:1!important;transform:none!important}
   .faq-answer{transition:none}
 }
+
+/* 12-column layout grid (homepage): desktop 12 cols / 24px gap / 72px
+   margins; phone 4 cols / 16px gap / 20px margins. Spacing scale only:
+   4 / 8 / 16 / 24 / 48 / 96. */
+:root{--grid-cols:12;--grid-gap:24px;--grid-margin:72px;
+ --space-1:4px;--space-2:8px;--space-3:16px;--space-4:24px;--space-5:48px;--space-6:96px}
+@media (max-width:767px){:root{--grid-cols:4;--grid-gap:16px;--grid-margin:20px}}
+.grid-container{width:100%;max-width:calc(1296px + var(--grid-margin)*2);
+ margin-inline:auto;padding-inline:var(--grid-margin)}
+.measure{max-width:65ch}
+.grid-overlay{position:fixed;inset:0;z-index:9999;pointer-events:none;
+ padding-inline:var(--grid-margin)}
+.grid-overlay-inner{display:grid;height:100%;max-width:1296px;margin-inline:auto;
+ grid-template-columns:repeat(var(--grid-cols),1fr);gap:var(--grid-gap)}
+.grid-overlay-inner>span{background:rgba(255,0,128,.10);outline:1px solid rgba(255,0,128,.35)}
+
+/* Typography + colour + motion tokens. First screen: 3 sizes only
+   (hero / body / small), one main family + accent family for the
+   headline accent words, one accent colour. */
+:root{--font-main:Inter,system-ui,sans-serif;--font-accent:Sora,Inter,system-ui,sans-serif;
+ --text-hero:clamp(2.5rem,5vw,4.25rem);--text-body:1.125rem;--text-small:.875rem;
+ --leading-hero:1.05;--leading-body:1.6;--leading-small:1.45;
+ --weight-regular:400;--weight-medium:500;--weight-bold:700;--weight-black:800;
+ --accent-solid:rgb(var(--accent));--neutral-tint:rgb(var(--surface));
+ --motion-fast:150ms;--motion-med:300ms;--ease-out:cubic-bezier(.22,1,.36,1)}
+.hero-title{font-family:var(--font-main);font-size:var(--text-hero);line-height:var(--leading-hero);font-weight:var(--weight-black);letter-spacing:-.02em}
+.hero-title .accent-word{font-family:var(--font-accent);color:var(--accent-solid)}
+.hero-body{font-size:var(--text-body);line-height:var(--leading-body)}
+.hero-small{font-size:var(--text-small);line-height:var(--leading-small)}
+/* Staggered headline reveal: letters 30ms apart, move+fade+blur,
+   1.2s ease-out total feel, no bounce. No-JS/reduced-motion: visible. */
+@keyframes letter-in{from{opacity:0;transform:translateY(.35em);filter:blur(8px)}to{opacity:1;transform:none;filter:blur(0)}}
+@keyframes rise-in{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.reveal-letter{display:inline-block;animation:letter-in .7s var(--ease-out) both}
+.reveal-after{animation:rise-in .8s var(--ease-out) both}
+@media (prefers-reduced-motion:reduce){.reveal-letter,.reveal-after{animation:none}}
+/* Micro-interactions */
+a,button{transition:color var(--motion-fast) var(--ease-out),background-color var(--motion-fast) var(--ease-out),border-color var(--motion-fast) var(--ease-out),transform var(--motion-fast) var(--ease-out),opacity var(--motion-fast) var(--ease-out)}
+a:hover .arrow-nudge,button:hover .arrow-nudge{transform:translateX(2px)}
+.arrow-nudge{display:inline-block;transition:transform var(--motion-fast) var(--ease-out)}
+button:active,a:active{transform:scale(.97)}
+:focus-visible{outline:2px solid var(--accent-solid);outline-offset:3px}
+.card-hover{transition:transform var(--motion-fast) var(--ease-out),border-color var(--motion-fast) var(--ease-out)}
+@media (hover:hover){.card-hover:hover{transform:translateY(-2px);border-color:rgb(var(--accent)/.45)}}
+.btn-state{position:relative}
+.btn-state[data-state="loading"]{opacity:.75;pointer-events:none}
+.btn-state[data-state="success"]{background:#15803d!important;color:#fff!important}
+.btn-state[data-state="error"]{background:#b91c1c!important;color:#fff!important}
+/* Scroll-linked motion: transform/opacity only, one rAF in page.tsx,
+   reversible, no scroll hijack. Reduced motion = static. */
+.scroll-hero{background:color-mix(in srgb, #0d0f16 calc((1 - var(--scroll-p,0)) * 8%), rgb(var(--background)))}
+.dark .scroll-hero{background:color-mix(in srgb, #05070d calc((1 - var(--scroll-p,0)) * 35%), rgb(var(--background)))}
+[data-parallax]{will-change:transform}
+@media (prefers-reduced-motion:reduce){.scroll-hero{background:rgb(var(--background))}[data-parallax]{transform:none!important}}
+
+.reveal-word{display:inline-block;white-space:nowrap}

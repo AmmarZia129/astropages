@@ -25,6 +25,7 @@ export default function GlobalSeasonalEffects() {
   const [occasions, setOccasions] = useState<Occasion[]>(BUILTIN_OCCASIONS);
   const [dayTick, setDayTick] = useState(() => new Date().toDateString());
   const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+  const [pastHero, setPastHero] = useState(false);
   const lastDetect = useRef(0);
 
   useEffect(() => {
@@ -79,15 +80,19 @@ export default function GlobalSeasonalEffects() {
     catch { setDismissedKey(null); }
   }, [greetKey]);
 
+  useEffect(() => {
+    const onScroll = () => setPastHero(window.scrollY > 600);
+    window.addEventListener("scroll", onScroll, { passive: true }); onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
   if (!ready || !regional.specialEffects) return null; // homepage-only; OFF hides effects + greeting // avoid flashing effects before the toggle loads
   return (
     <>
       {active.spec && <SeasonalEffects spec={active.spec} />}
-      {active.greeting && dismissedKey !== greetKey && (
+      {pastHero && active.greeting && dismissedKey !== greetKey && (
         <div role="status"
           style={{ bottom: "calc(env(safe-area-inset-bottom, 0px) + 1rem)" }}
           className="fixed left-4 z-[35] flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-full border border-accent/25 bg-card/90 py-1.5 pl-3.5 pr-1.5 text-sm font-medium text-mist shadow-lg backdrop-blur">
-          <span aria-hidden="true">{active.emoji}</span>
           <span className="min-w-0 truncate">{active.greeting}</span>
           <button type="button" aria-label="Dismiss seasonal greeting"
             onClick={() => {

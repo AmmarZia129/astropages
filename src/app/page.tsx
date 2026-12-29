@@ -1,5 +1,5 @@
 "use client";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowRight, Check, ChevronDown, Eye, FolderKanban, Link2, Lock,
@@ -14,16 +14,32 @@ import {demoForTemplate} from "@/lib/personas";
 import Showcase,{AnnouncementBar} from "@/components/Showcase";
 import GlobalSeasonalEffects from "@/components/regional/GlobalSeasonalEffects";
 import Reveal from "@/components/Reveal";
+import dynamic from "next/dynamic";
+const Hero3D = dynamic(() => import("@/components/Hero3D"), { ssr: false });
 import { alternateType, staggerDelay } from "@/lib/reveal";
 
 const FEATURED=TEMPLATES.filter(t=>["cyber-neon","astro-minimal","bento-grid","creative-studio"].includes(t.id));
 const DEMO_CHIP = "Demo mode — connect Supabase for real accounts";
 
+function GridOverlay() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    if (process.env.NODE_ENV !== "development") return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.key === "g" || e.key === "G") && !/INPUT|TEXTAREA|SELECT/.test((e.target as HTMLElement)?.tagName || "")) setOn(v => !v);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+  if (process.env.NODE_ENV !== "development" || !on) return null;
+  return <div className="grid-overlay" aria-hidden="true"><div className="grid-overlay-inner">{Array.from({length:12}).map((_,i)=><span key={i}/>)}</div></div>;
+}
+
 function Nav() {
   const { demo, user } = useApp();
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-ink/85 backdrop-blur">
-      <div className="mx-auto flex w-full min-w-0 max-w-7xl items-center justify-between gap-2 px-3 py-3 sm:gap-4 sm:px-5 sm:py-3.5">
+      <div className="grid-container flex min-w-0 items-center justify-between gap-2 py-3 sm:gap-4 sm:py-3.5">
         <HomeBranding />
         <nav data-nav-links className="hidden items-center gap-8 text-sm font-medium text-muted2 md:flex" aria-label="Primary">
           <a href="#features" className="transition hover:text-mist">Features</a>
@@ -37,11 +53,11 @@ function Nav() {
             </span>
           )}
           {user ? (
-            <Btn href="/dashboard" className="min-h-[40px] whitespace-nowrap px-3 sm:px-5"><span className="sm:hidden">Dashboard</span><span className="hidden sm:inline">Open Dashboard</span> <ArrowRight size={15} /></Btn>
+            <Link href="/dashboard" className="whitespace-nowrap px-2 py-2 text-sm font-medium text-muted2 transition hover:text-mist"><span className="sm:hidden">Dashboard</span><span className="hidden sm:inline">Open Dashboard</span></Link>
           ) : (
             <>
-              <Btn href="/login" variant="ghost" className="min-h-[40px] whitespace-nowrap px-3 sm:px-5">Sign in</Btn>
-              <Btn href="/register" className="hidden min-h-[40px] whitespace-nowrap sm:inline-flex">Create Portfolio</Btn>
+              <Link href="/login" className="whitespace-nowrap px-2 py-2 text-sm font-medium text-muted2 transition hover:text-mist">Sign in</Link>
+              <Link href="/register" className="hidden whitespace-nowrap px-2 py-2 text-sm font-medium text-muted2 transition hover:text-mist sm:inline-block">Create Portfolio</Link>
             </>
           )}
         </div>
@@ -70,7 +86,7 @@ function TemplateCard({ t }: { t: TemplateMeta }) {
       <div className="p-5">
         <div className="flex items-center justify-between gap-3">
           <h3 className="font-display text-lg font-bold text-mist">{t.name}</h3>
-          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${t.plan === "pro" ? "bg-violet2/20 text-violet-700 dark:text-violet-300" : "bg-accent/15 text-accent"}`}>
+          <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${t.plan === "pro" ? "bg-accent/10 text-accent" : "bg-accent/15 text-accent"}`}>
             {t.plan === "pro" ? "Pro" : "Free"}
           </span>
         </div>
@@ -155,55 +171,76 @@ function SectionHead({ eyebrow, title, sub }: { eyebrow: string; title: string; 
     <Reveal type="rise"><div className="mx-auto mb-8 max-w-2xl text-center sm:mb-12">
       <p className="text-xs font-bold uppercase tracking-[.3em] text-accent">{eyebrow}</p>
       <h2 className="mt-3 font-display text-[clamp(1.65rem,7vw,2.25rem)] font-extrabold leading-tight text-mist">{title}</h2>
-      {sub && <p className="mt-4 leading-relaxed text-muted2">{sub}</p>}
+      {sub && <p className="measure mx-auto mt-4 leading-relaxed text-muted2">{sub}</p>}
     </div></Reveal>
   );
 }
 
 export default function LandingPage() {
   const { demo, settings } = useApp();
+  const [pinStep, setPinStep] = useState(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    let raf = 0, ticking = false;
+    const update = () => {
+      ticking = false;
+      const y = window.scrollY, vh = window.innerHeight || 1;
+      const p = Math.min(1, Math.max(0, y / vh));
+      document.documentElement.style.setProperty("--scroll-p", String(p));
+      document.querySelectorAll<HTMLElement>("[data-parallax]").forEach(el => {
+        const speed = parseFloat(el.dataset.parallax || "0");
+        el.style.transform = `translate3d(0, ${(-y * speed).toFixed(1)}px, 0)`;
+      });
+      const pin = document.getElementById("how-pin");
+      if (pin) {
+        const r = pin.getBoundingClientRect();
+        const prog = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh)));
+        setPinStep(Math.min(2, Math.floor(prog * 3)));
+      }
+    };
+    const onScroll = () => { if (!ticking) { ticking = true; raf = requestAnimationFrame(update); } };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); cancelAnimationFrame(raf); };
+  }, []);
   const [tab, setTab] = useState<TemplateId>("cyber-neon");
   const preview = useMemo(() => demoForTemplate(tab), [tab]);
 
   return (
     <div className="min-h-screen w-full min-w-0 overflow-x-clip bg-ink font-sans text-mist">
-      <AnnouncementBar />
+      <GridOverlay />
       <Nav />
       <main>
         {/* Hero */}
-        <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(900px 500px at 80% -10%, rgba(57,213,255,.16), transparent), radial-gradient(700px 450px at 5% 10%, rgba(139,92,246,.18), transparent)" }} />
-          <div className="relative mx-auto w-full min-w-0 max-w-7xl px-4 pb-12 pt-12 text-center sm:px-5 sm:pb-16 sm:pt-24">
+        <section className="scroll-hero relative overflow-hidden">
+          <div className="relative grid-container min-w-0 pb-16 pt-12 sm:pb-24 sm:pt-16">
             {/* Hero intro block: seasonal effects are confined to this
                 relative container (headline/CTA/selector), NOT the
                 portfolio preview below it. */}
             <div className="relative">
               <GlobalSeasonalEffects />
               <div className="relative z-10">
-            <div data-brand-start aria-hidden className="mx-auto mb-5 h-11 sm:mb-6 sm:h-14" />
-            <p className="mx-auto inline-flex max-w-full items-center gap-2 rounded-full border border-border bg-muted/60 px-3.5 py-1.5 text-[11px] font-semibold text-muted2 sm:px-4 sm:text-xs">
-              <span className="h-2 w-2 rounded-full bg-accent" /> Your portfolio. Your identity.
-            </p>
-            <h1 className="mx-auto mt-6 max-w-3xl font-display text-[clamp(2.3rem,11vw,3.75rem)] font-extrabold leading-[1.05] tracking-tight sm:mt-7">
-              Build a portfolio that <span className="bg-gradient-to-r from-accent to-violet2 bg-clip-text text-transparent">gets noticed.</span>
+            <div className="grid items-center gap-12 lg:grid-cols-12"><div className="lg:col-span-6"><div data-brand-start aria-hidden className="mx-auto mb-5 h-11 sm:mb-6 sm:h-14" />
+            <h1 aria-label="Build a portfolio that gets noticed." className="hero-title mt-8">
+              <span aria-hidden="true">{"Build a portfolio that".split(" ").map((w,wi)=><span key={wi} className="reveal-word">{w.split("").map((c,i)=><span key={i} className="reveal-letter" style={{animationDelay:`${(wi*6+i)*30}ms`}}>{c}</span>)}{"\u00a0"}</span>)}<span className="accent-word">{"gets noticed.".split(" ").map((w,wi)=><span key={wi} className="reveal-word">{w.split("").map((c,i)=><span key={i} className="reveal-letter" style={{animationDelay:`${720+(wi*5+i)*30}ms`}}>{c}</span>)}{wi===0?"\u00a0":""}</span>)}</span></span>
             </h1>
-            <p className="mx-auto mt-5 max-w-2xl px-1 text-base leading-relaxed text-muted2 sm:mt-6 sm:text-lg">
+            <p className="hero-body measure reveal-after mt-6 text-muted2" style={{animationDelay:"900ms"}}>
               Create, customize and publish your professional portfolio in minutes. No coding required.
             </p>
-            <div className="mx-auto mt-8 flex w-full max-w-sm flex-col items-stretch justify-center gap-3 sm:mt-9 sm:max-w-none sm:flex-row sm:items-center sm:gap-3.5">
-              <Btn href="/register" className="min-h-[50px] w-full whitespace-nowrap px-7 py-3.5 text-base sm:w-auto">Create My Portfolio <ArrowRight size={17} /></Btn>
-              <Btn href="/templates" variant="ghost" className="min-h-[50px] w-full whitespace-nowrap px-7 py-3.5 text-base sm:w-auto">Explore Templates</Btn>
+            <div className="reveal-after mt-8 flex flex-col items-start gap-4" style={{animationDelay:"1050ms"}}>
+              <Btn href="/register" className="min-h-[54px] whitespace-nowrap px-8 py-3.5 text-base">Create My Portfolio <ArrowRight size={17} className="arrow-nudge" /></Btn>
+              <Link href="/templates" className="text-sm font-medium text-muted2 underline-offset-4 transition hover:text-mist hover:underline">Explore Templates</Link>
             </div>
-            <p className="mt-5 text-sm text-muted2">Start free — no credit card required.</p>
+            <p className="hero-small mt-6 text-muted2">Start free — no credit card required.</p></div><div className="lg:col-span-6" data-parallax="0.06"><Hero3D /></div></div>
 
-              <div className="mx-auto mt-10 flex max-w-5xl gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-14 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0" role="tablist" aria-label="Preview template">
+              <div className="mx-auto mt-24 flex max-w-5xl gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-40 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0" role="tablist" aria-label="Preview template">
                 {FEATURED.map((t) => (
                   <button
                     key={t.id}
                     role="tab"
                     aria-selected={tab === t.id}
                     onClick={() => setTab(t.id)}
-                    className={`min-h-[42px] shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${tab === t.id ? "bg-gradient-to-r from-accent to-violet2 text-white shadow-glow" : "border border-border text-muted2 hover:bg-muted hover:text-mist"}`}
+                    className={`min-h-[42px] shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${tab === t.id ? "bg-accent text-white" : "border border-border text-muted2 hover:bg-muted hover:text-mist"}`}
                   >
                     {t.name}{t.plan === "pro" ? " · Pro" : ""}
                   </button>
@@ -237,15 +274,17 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <AnnouncementBar />
         {/* How it works */}
-        <section className="mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-4 py-14 sm:px-5 sm:py-20">
+        <div id="how-pin" className="relative" style={{height:"190vh"}}>
+        <section className="grid-container sticky top-14 min-w-0 overflow-x-clip py-12 sm:py-24">
           <SectionHead eyebrow="How it works" title="From blank page to published link" sub="Three steps, a few minutes, zero code." />
           <div className="grid grid-cols-1 gap-5 sm:gap-6 md:grid-cols-3">
             {STEPS.map((s, i) => (
               <Reveal key={s.title} type={i === 1 ? "rise" : alternateType(i)} delay={staggerDelay(i)} className="h-full [&>*]:h-full">
-              <Card className="min-w-0 p-6 sm:p-7">
+              <Card className={`card-hover min-w-0 p-6 transition-opacity duration-300 sm:p-7 ${pinStep===i?"opacity-100":"opacity-45"}`}>
                 <div className="flex items-center justify-between">
-                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-accent/25 to-violet2/25 text-accent">
+                  <span className="grid h-12 w-12 place-items-center rounded-2xl bg-accent/10 text-accent">
                     <s.icon size={22} />
                   </span>
                   <span className="font-display text-4xl font-extrabold text-foreground/10">0{i + 1}</span>
@@ -258,9 +297,10 @@ export default function LandingPage() {
           </div>
         </section>
 
+        </div>
         {/* Templates */}
         <section id="templates" className="scroll-mt-20 border-y border-border bg-surface/50">
-          <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-14 sm:px-5 sm:py-20">
+          <div className="grid-container min-w-0 py-12 sm:py-24">
             <SectionHead eyebrow="Templates" title="Twelve looks, one identity — yours" sub="Every template carries the same content, so you can switch styles anytime without re-entering a thing. Open a live demo to see each one at full size." />
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 xl:grid-cols-4">
               {FEATURED.map((t, i) => <Reveal key={t.id} type="pop" delay={staggerDelay(i)} className="h-full [&>*]:h-full"><TemplateCard t={t} /></Reveal>)}
@@ -272,7 +312,7 @@ export default function LandingPage() {
         </section>
 
         {/* Features */}
-        <section id="features" className="mx-auto w-full min-w-0 max-w-7xl scroll-mt-20 px-4 py-14 sm:px-5 sm:py-20">
+        <section id="features" className="grid-container min-w-0 scroll-mt-20 py-12 sm:py-24">
           <SectionHead eyebrow="Features" title="Everything you need, nothing you don't" sub="A focused builder for students and professionals who want a credible online presence without maintaining a website." />
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
             {FEATURES.map((f, i) => (
@@ -291,7 +331,7 @@ export default function LandingPage() {
 
         {/* Pricing */}
         <section id="pricing" className="scroll-mt-20 border-y border-border bg-surface/50">
-          <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-14 sm:px-5 sm:py-20">
+          <div className="grid-container min-w-0 py-12 sm:py-24">
             <SectionHead eyebrow="Pricing" title="Free to start. Pro when you're ready." sub="Publish a real portfolio today on the free plan. Upgrade for premium templates and a branding-free page." />
             <div className="mx-auto grid max-w-4xl grid-cols-1 gap-5 sm:gap-6 md:grid-cols-2">
               <Reveal type="left" className="h-full [&>*]:h-full"><Card className="flex min-w-0 flex-col p-6 sm:p-8">
@@ -305,17 +345,17 @@ export default function LandingPage() {
                 </ul>
                 <Btn href="/register" variant="ghost" className="mt-8 w-full py-3">Create Free Portfolio</Btn>
               </Card></Reveal>
-              <Reveal type="right" delay={staggerDelay(1)} className="h-full [&>*]:h-full"><div className="relative rounded-2xl bg-gradient-to-b from-accent/60 to-violet2/60 p-px shadow-glow">
+              <Reveal type="right" delay={staggerDelay(1)} className="h-full [&>*]:h-full"><div className="relative rounded-2xl border border-border p-px">
                 <div className="flex h-full min-w-0 flex-col rounded-[15px] bg-card p-6 sm:p-8">
                   <div className="flex items-center justify-between">
                     <h3 className="font-display text-xl font-bold">Pro</h3>
-                    <span className="rounded-full bg-violet2/25 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-violet-700 dark:text-violet-300">Most polished</span>
+                    <span className="rounded-full bg-accent/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-accent">Most polished</span>
                   </div>
                   <p className="mt-4 font-display text-[clamp(2.4rem,10vw,3rem)] font-extrabold">${settings.plans.pro_price_usd}<span className="text-lg font-semibold text-muted2">/month</span></p>
                   <p className="mt-1.5 text-sm text-muted2">billed monthly, cancel anytime</p>
                   <ul className="mt-7 flex-1 space-y-3 text-sm text-muted2">
                     {settings.plans.pro_features.map((f) => (
-                      <li key={f} className="flex gap-2.5"><Check size={17} className="mt-0.5 shrink-0 text-violet-700 dark:text-violet-300" />{f}</li>
+                      <li key={f} className="flex gap-2.5"><Check size={17} className="mt-0.5 shrink-0 text-accent" />{f}</li>
                     ))}
                   </ul>
                   <Btn href="/register" className="mt-8 w-full py-3">Go Pro</Btn>
@@ -329,10 +369,10 @@ export default function LandingPage() {
         </section>
 
         {/* FAQ */}
-        <section className="mx-auto w-full min-w-0 max-w-7xl overflow-x-clip px-4 py-14 sm:px-5 sm:py-20">
+        <section className="grid-container min-w-0 overflow-x-clip py-12 sm:py-24">
           <SectionHead eyebrow="FAQ" title="Questions, answered honestly" />
           <Faq />
-          <Reveal type="pop"><div className="mx-auto mt-12 max-w-3xl rounded-3xl border border-accent/25 bg-gradient-to-br from-accent/10 to-violet2/10 p-6 text-center sm:mt-16 sm:p-10">
+          <Reveal type="pop"><div className="mx-auto mt-12 max-w-3xl rounded-3xl border border-accent/25 bg-surface p-6 text-center sm:mt-16 sm:p-10">
             <h2 className="font-display text-[clamp(1.6rem,7vw,1.875rem)] font-extrabold leading-tight">Your work deserves a link, not an attachment.</h2>
             <p className="mx-auto mt-3 max-w-xl text-muted2">Create your free portfolio now and share it anywhere — CVs, applications, social profiles.</p>
             <Btn href="/register" className="mt-7 min-h-[50px] w-full whitespace-nowrap px-7 py-3.5 text-base sm:w-auto">Create My Portfolio <ArrowRight size={17} /></Btn>
@@ -341,7 +381,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="border-t border-border bg-surface/60">
-        <Reveal type="rise"><div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-10 sm:px-5 sm:py-12">
+        <Reveal type="rise"><div className="grid-container min-w-0 py-12">
           <div className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-center">
             <div>
               <Logo />
